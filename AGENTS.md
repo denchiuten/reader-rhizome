@@ -15,3 +15,5 @@
 - Keep reading calculations in a pure module and match Books API records to highlight sources by normalized titles, never by IDs from different APIs.
 - Enrich reading genres from batched public ISBN catalog lookups cached per year; leave unmatched subjects unclassified and never send account credentials to the catalog.
 - Keep source and cross-source graph colours in `src/lib/colors.ts` so canvas nodes, links and legend use one palette.
+
+- Keep Reading palette tokens in src/index.css and scope reading accents to reading-theme, including portaled details, so charts, legends and shelves stay consistent without recoloring the graph UI.

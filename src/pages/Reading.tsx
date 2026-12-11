@@ -21,7 +21,7 @@ export default function Reading() {
   const earliest = Math.min(currentYear - 5, ...(data?.books || []).flatMap(b => b.finished_reading_at ? [Number(b.finished_reading_at.slice(0, 4))] : []));
   const years = Array.from({ length: currentYear - Math.max(2000, earliest) + 1 }, (_, i) => currentYear - i);
   const goal = data?.summary.target_books_read;
-  return <div className="min-h-screen bg-background">
+  return <div className="reading-theme min-h-screen bg-background">
     <AppHeader />
     <main className="mx-auto max-w-7xl px-5 pb-12 pt-8 sm:px-8 sm:pt-12">
       <div className="mb-8 flex flex-wrap items-end justify-between gap-5"><div><p className="mb-2 text-xs font-medium uppercase text-muted-foreground">Dennis Chiuten · Reading journal</p><h1 className="text-3xl font-semibold sm:text-4xl">Dennis’ Reading History</h1><p className="mt-3 text-sm text-muted-foreground">Dennis’ reading history, one chapter at a time.</p></div><Select value={String(year)} onValueChange={v => setYear(Number(v))}><SelectTrigger className="w-28" aria-label="Reading year"><SelectValue /></SelectTrigger><SelectContent>{years.map(y => <SelectItem key={y} value={String(y)}>{y}</SelectItem>)}</SelectContent></Select></div>

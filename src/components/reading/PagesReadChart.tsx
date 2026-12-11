@@ -6,8 +6,8 @@ import { monthlyPagesRead, yearlyPagesRead } from '@/lib/reading';
 import type { ReadingBook } from '@/types/reading';
 
 const config = {
-  pages: { label: 'Pages read', color: 'hsl(var(--rp-foam))' },
-  previous: { label: 'Previous year', color: 'hsl(var(--rp-iris))' },
+  pages: { label: 'Pages read', color: 'hsl(var(--reading-current))' },
+  previous: { label: 'Previous year', color: 'hsl(var(--reading-previous))' },
 };
 
 export function PagesReadChart({ books, year }: { books: ReadingBook[]; year: number }) {

@@ -42,6 +42,9 @@
     --rp-pine: 197 49% 38%;
     --rp-foam: 189 43% 73%;
     --rp-iris: 267 57% 78%;
+    --reading-current: 172 100% 48%;
+    --reading-previous: 333 93% 56%;
+    --reading-breakdown: 43 100% 51%;
 
     --sidebar-background: 248 25% 15%;
     --sidebar-foreground: 245 50% 91%;
@@ -88,8 +91,8 @@
 }
 
 .reading-key { display: inline-block; width: 8px; height: 8px; border-radius: 2px; }
-.reading-key-current { background: hsl(var(--rp-foam)); }
-.reading-key-previous { background: hsl(var(--rp-iris)); }
+.reading-key-current { background: hsl(var(--reading-current)); }
+.reading-key-previous { background: hsl(var(--reading-previous)); }
 .reading-activity { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 12px); grid-auto-columns: minmax(10px, 1fr); gap: 3px; }
 .reading-day { display: block; width: 100%; height: 12px; border-radius: 2px; }
 .reading-level-0 { background: hsl(var(--muted)); }
@@ -99,3 +102,11 @@
 .reading-level-4 { background: hsl(var(--rp-foam)); }
 .reading-cover { box-shadow: 0 4px 16px hsl(var(--background) / .4); }
 .reading-day:is(i) { width: 12px; }
+
+@layer components {
+  .reading-theme {
+    --primary: var(--reading-current);
+    --accent: var(--reading-previous);
+    --ring: var(--reading-current);
+  }
+}
