@@ -38,7 +38,7 @@ export function GraphLegend({
     return Array.from(seen.values())
       .sort((a, b) => b.count - a.count)
       .map((s) => ({ ...s, color: colorForBook(s.id, allIds) }));
-  }, [highlights]);
+  }, [highlights, colorForBook]);
 
   return (
     <div className={`pointer-events-auto absolute top-3 right-2 sm:right-3 ${compact ? "w-44" : "w-56"} max-w-[calc(100vw-1rem)] sm:max-w-[calc(100vw-1.5rem)] rounded-md border border-border bg-card/85 text-xs shadow-sm backdrop-blur`}>

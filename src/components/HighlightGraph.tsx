@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from "react";
 import ForceGraph2D, { type ForceGraphMethods } from "react-force-graph-2d";
 import type { CrossConnection, GraphLink, GraphNode, Highlight } from "@/types/highlight";
-import { CROSS_LINK_COLOR } from "@/lib/colors";
+import { CROSS_LINK_COLOR, colorForBook } from "@/lib/colors";
 import { buildGraphData } from "@/components/graph/buildGraphData";
 import { drawNode } from "@/components/graph/drawNode";
 import { useGraphFocus } from "@/components/graph/useGraphFocus";
@@ -50,7 +50,7 @@ export function HighlightGraph({
 
   const { data, neighbors, highlightById } = useMemo(
     () => buildGraphData(highlights, connections, { simplified, maxNodes }),
-    [highlights, connections, simplified, maxNodes],
+    [highlights, connections, simplified, maxNodes, colorForBook, CROSS_LINK_COLOR],
   );
 
   useGraphFocus(fgRef, data, { focusBookId, selectedPair, width, height, onFocusHandled });
@@ -129,7 +129,7 @@ export function HighlightGraph({
             const involved = s === focus || t === focus;
             return involved ? link.color : "hsla(248, 24%, 30%, 0.15)";
           }
-          return link.kind === "cross-source" ? "hsla(267, 57%, 78%, 0.55)" : link.color + "55";
+          return link.kind === "cross-source" ? CROSS_LINK_COLOR + "8C" : link.color + "55";
         }}
         linkLineDash={(l) => ((l as GraphLink).kind === "cross-source" ? [4, 3] : null)}
         linkDirectionalParticles={(l) => ((l as GraphLink).kind === "cross-source" ? 2 : 0)}
