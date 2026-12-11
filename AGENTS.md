@@ -14,3 +14,4 @@
 - Resolve selected reading-book details from the current shelf by ID rather than storing a book copy, so refreshed shelves cannot retain removed or outdated details.
 - Keep reading calculations in a pure module and match Books API records to highlight sources by normalized titles, never by IDs from different APIs.
 - Enrich reading genres from batched public ISBN catalog lookups cached per year; leave unmatched subjects unclassified and never send account credentials to the catalog.
+- Keep source and cross-source graph colours in `src/lib/colors.ts` so canvas nodes, links and legend use one palette.

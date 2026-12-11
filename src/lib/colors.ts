@@ -1,28 +1,27 @@
-// Rose Pine palette — used to color sources in the graph.
-// HSL strings so canvas can use them directly.
-const ROSE_PINE = [
-  "hsl(343, 76%, 68%)", // love
-  "hsl(35, 88%, 72%)", // gold
-  "hsl(2, 66%, 75%)", // rose
-  "hsl(197, 49%, 58%)", // pine (lightened for dark bg)
-  "hsl(189, 43%, 73%)", // foam
-  "hsl(267, 57%, 78%)", // iris
-  "hsl(160, 45%, 65%)",
-  "hsl(220, 60%, 75%)",
-  "hsl(310, 50%, 75%)",
-  "hsl(50, 70%, 70%)",
-  "hsl(15, 70%, 70%)",
-  "hsl(280, 50%, 75%)",
+// Neon Obsidian source colours, shared by the canvas and legend.
+const NEON_OBSIDIAN = [
+  "#00F5D4", // electric cyan
+  "#F72585", // hot magenta
+  "#7B2CBF", // electric violet
+  "#4CC9F0", // sky cyan
+  "#FFB703", // amber
+  "#A3FF12", // lime
+  "#FF6B35", // orange
+  "#B967FF", // bright purple
+  "#3A86FF", // electric blue
+  "#FF4D6D", // neon coral
+  "#F9F871", // lemon
+  "#72EFDD", // mint
 ];
 
-export const CROSS_LINK_COLOR = "hsl(267, 57%, 78%)";
+export const CROSS_LINK_COLOR = "#B967FF";
 
 const cache = new Map<number, string>();
 
 export function colorForBook(bookId: number, allBookIds: number[]): string {
   if (cache.has(bookId)) return cache.get(bookId)!;
   const idx = allBookIds.indexOf(bookId);
-  const color = ROSE_PINE[idx % ROSE_PINE.length];
+  const color = NEON_OBSIDIAN[idx % NEON_OBSIDIAN.length];
   cache.set(bookId, color);
   return color;
 }
