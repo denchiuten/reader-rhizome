@@ -17,3 +17,5 @@
 - Keep source and cross-source graph colours in `src/lib/colors.ts` so canvas nodes, links and legend use one palette.
 
 - Keep Reading palette tokens in src/index.css and scope reading accents to reading-theme, including portaled details, so charts, legends and shelves stay consistent without recoloring the graph UI.
+
+- Keep the larger highlight snapshot server-only; bound visible graphs to source-balanced pages, request embeddings only for visible highlights, and use linear same-source edges so collection size does not multiply graph work.

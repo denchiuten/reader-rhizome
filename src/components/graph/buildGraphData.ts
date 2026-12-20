@@ -34,8 +34,14 @@ export function buildGraphData(
   const sameLinks: GraphLink[] = [];
   for (const [bookId, hs] of bySource) {
     const color = colorForBook(bookId, allBookIds);
+    // A ring with short chords keeps the cluster connected in O(n), not O(n²).
+    const pairs = new Set<string>();
     for (let i = 0; i < hs.length; i++) {
-      for (let j = i + 1; j < hs.length; j++) {
+      for (let step = 1; step <= Math.min(2, hs.length - 1); step++) {
+        const j = (i + step) % hs.length;
+        const key = `${Math.min(i, j)}:${Math.max(i, j)}`;
+        if (pairs.has(key)) continue;
+        pairs.add(key);
         sameLinks.push({
           source: hs[i].id,
           target: hs[j].id,

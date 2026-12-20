@@ -12,6 +12,7 @@ import { HighlightDetail } from "@/components/HighlightDetail";
 import { ConnectionDetail } from "@/components/ConnectionDetail";
 import { CategoryFilter } from "@/components/CategoryFilter";
 import { TagFilter } from "@/components/TagFilter";
+import { SourcePicker } from "@/components/graph/SourcePicker";
 import { GraphLegend } from "@/components/GraphLegend";
 import { useReadwiseData } from "@/hooks/useReadwiseData";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -26,6 +27,8 @@ type Selection =
 const Index = () => {
   const {
     highlights,
+    allHighlights,
+    matchingCount, pageCount, currentPage, setPage, sourceId, setSource, expanding,
     connections,
     loading,
     connectionsLoading,
@@ -48,6 +51,8 @@ const Index = () => {
     const source = Number(searchParams.get('source'));
     if (!loading && source > 0 && highlights.some(h => h.book.id === source)) setFocusBookId(source);
   }, [searchParams, loading, highlights]);
+
+  useEffect(() => { setSelection(null); }, [highlights]);
 
   const selectedHighlight = selection?.kind === "highlight" ? selection.highlight : null;
   const selectHighlight = (h: Highlight | null) =>
@@ -114,7 +119,7 @@ const Index = () => {
                 align="start"
                 className="w-80 text-xs leading-relaxed text-muted-foreground"
               >
-                This is Dennis Chiuten’s personal Readwise highlight graph, shared publicly so friends and colleagues can explore the ideas he’s reading. It pulls his 500 most recent highlights and surfaces connections between them.
+                This is Dennis Chiuten’s personal Readwise highlight graph, shared publicly so friends and colleagues can explore the ideas he’s reading. It saves up to 2,000 recent highlights and shows source-balanced pages of up to 500. Browse a source or filter by category and document tags to explore the larger collection. Connections are calculated within the visible page.
               </PopoverContent>
             </Popover>
           </div>
@@ -122,7 +127,18 @@ const Index = () => {
             Each node is a highlight, coloured by source; lines connect highlights with related ideas. Click a node to read the highlight, or click a line to see how two ideas connect.
           </p>
           <div className="mt-1">{headerStats}</div>
+          {!loading && <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+            <span>Showing {highlights.length} of {matchingCount} matching · {allHighlights.length.toLocaleString()} saved</span>
+            {pageCount > 1 && <>
+              <Button variant="ghost" size="sm" className="h-6 px-2 text-xs" disabled={currentPage === 0} onClick={() => setPage(currentPage - 1)}>Previous highlights</Button>
+              <span>Page {currentPage + 1} of {pageCount}</span>
+              <Button variant="ghost" size="sm" className="h-6 px-2 text-xs" disabled={currentPage + 1 === pageCount} onClick={() => setPage(currentPage + 1)}>Next highlights</Button>
+            </>}
+            {expanding && <span>Expanding saved collection in the background…</span>}
+          </div>}
           <div className="mt-2 flex flex-wrap items-center gap-2">
+            <SourcePicker pool={allHighlights} selected={sourceId} onChange={setSource} disabled={loading} />
+            {sourceId !== null && <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => setSource(null)}>All sources</Button>}
             <CategoryFilter
               selected={categories}
               onChange={setCategories}
@@ -153,7 +169,7 @@ const Index = () => {
           {loading ? (
             <div className="flex h-full flex-col items-center justify-center gap-3 text-muted-foreground">
               <Loader2 className="h-8 w-8 animate-spin text-primary" />
-              <p className="text-sm">Loading the latest 500 highlights from Dennis’ Readwise…</p>
+              <p className="text-sm">Loading Dennis’ saved highlight collection…</p>
             </div>
           ) : error ? (
             <div className="flex h-full items-center justify-center p-6">

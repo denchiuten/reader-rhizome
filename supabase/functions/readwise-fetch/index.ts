@@ -1,14 +1,12 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
-};
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { z } from "npm:zod@3";
 
 const READWISE_BASE = "https://readwise.io/api/v2";
 const READER_BASE = "https://readwise.io/api/v3";
-const TARGET = 500;
-const MAX_HIGHLIGHT_PAGES = 10;
+const TARGET = 2000;
+const POOL_VERSION = 2;
+const MAX_HIGHLIGHT_PAGES = 30;
 
 interface RWHighlight {
   id: number;
@@ -120,7 +118,7 @@ function isRateLimited(key: string): boolean {
 }
 
 
-interface Snapshot { highlights: unknown[]; tags: string[] }
+interface Snapshot { highlights: unknown[]; tags: string[]; version?: number }
 
 async function buildSnapshot(token: string): Promise<Snapshot> {
     const booksById = await fetchAllBooks(token);
@@ -131,7 +129,7 @@ async function buildSnapshot(token: string): Promise<Snapshot> {
     for (let page = 1; page <= MAX_HIGHLIGHT_PAGES; page++) {
       // Small spacing between pages to avoid tripping the per-minute rate limit
       if (page > 1) await new Promise((r) => setTimeout(r, 250));
-      const data = await rw(`/highlights/?page_size=100&page=${page}`, token);
+      const data = await rw(`/highlights/?page_size=1000&page=${page}`, token);
       const results: RWHighlight[] = data.results || [];
       for (const h of results) {
         collected.push(h);
@@ -176,7 +174,7 @@ async function buildSnapshot(token: string): Promise<Snapshot> {
       };
     });
 
-    return { highlights: result, tags };
+    return { highlights: result, tags, version: POOL_VERSION };
 }
 
 const SNAPSHOT_TTL_MS = 24 * 60 * 60 * 1000;
@@ -220,13 +218,12 @@ Deno.serve(async (req) => {
   }
 
   let listTags = false;
-  try {
-    if (req.method === "POST") {
-      const body = await req.json().catch(() => ({}));
-      if (body?.listTags === true) listTags = true;
-    }
-  } catch {
-    // ignore
+  if (req.method === "POST") {
+    const parsed = z.object({ listTags: z.boolean().optional() }).safeParse(await req.json().catch(() => null));
+    if (!parsed.success) return new Response(JSON.stringify({ error: "Invalid request" }), {
+      status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+    listTags = parsed.data.listTags === true;
   }
 
   try {
@@ -236,7 +233,7 @@ Deno.serve(async (req) => {
     let snap: Snapshot;
     if (row?.payload) {
       snap = row.payload as Snapshot;
-      if (Date.now() - new Date(row.synced_at as string).getTime() > SNAPSHOT_TTL_MS) {
+      if (snap.version !== POOL_VERSION || Date.now() - new Date(row.synced_at as string).getTime() > SNAPSHOT_TTL_MS) {
         // Stale: serve instantly, refresh daily copy in the background.
         const job = syncSnapshot(token, db).catch((e) => console.error("background sync failed:", e?.message));
         // deno-lint-ignore no-explicit-any
@@ -245,10 +242,10 @@ Deno.serve(async (req) => {
     } else {
       snap = await syncSnapshot(token, db);
     }
-    const payload = listTags ? { tags: snap.tags } : { highlights: snap.highlights };
+    const payload = listTags ? { tags: snap.tags } : { highlights: snap.highlights, expanding: snap.version !== POOL_VERSION, syncedAt: row?.synced_at ?? new Date().toISOString() };
     return new Response(JSON.stringify(payload), {
       status: 200,
-      headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": "public, max-age=3600" },
+      headers: { ...corsHeaders, "Content-Type": "application/json", "Cache-Control": snap.version !== POOL_VERSION ? "no-store" : "public, max-age=300" },
     });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Unknown error";

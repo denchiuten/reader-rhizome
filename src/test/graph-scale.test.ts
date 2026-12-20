@@ -1,0 +1,54 @@
+import { describe, expect, it } from "vitest";
+import { GRAPH_PAGE_SIZE, scopeHighlights } from "@/lib/graphScope";
+import { buildGraphData } from "@/components/graph/buildGraphData";
+import { findCrossConnectionsSemantic } from "@/lib/connections";
+import type { Highlight } from "@/types/highlight";
+
+const highlight = (id: number, source = 1, category = "books", tags: string[] = []): Highlight => ({
+  id, text: `Highlight ${id}`, note: null, url: null, highlighted_at: null, tags: [],
+  book: { id: source, title: `Source ${source}`, author: null, category, source_url: null, cover_image_url: null, summary: null, tags },
+});
+
+describe("Larger scoped highlight graph", () => {
+  it("keeps pages bounded and reaches every saved highlight without duplication", () => {
+    const pool = Array.from({ length: 2000 }, (_, i) => highlight(i + 1, i % 20));
+    const pages = Array.from({ length: 4 }, (_, page) => scopeHighlights(pool, [], [], null, page));
+    for (const page of pages) expect(page.highlights).toHaveLength(GRAPH_PAGE_SIZE);
+    expect(new Set(pages.flatMap(p => p.highlights.map(h => h.id))).size).toBe(2000);
+    expect(pages[0].matchingCount).toBe(2000);
+  });
+  it("balances the overview so a prolific source does not crowd out smaller sources", () => {
+    const pool = [...Array.from({ length: 1000 }, (_, i) => highlight(i + 1)), highlight(1001, 2), highlight(1002, 3)];
+    const scoped = scopeHighlights(pool, [], [], null, 0);
+    expect(scoped.highlights.slice(0, 3).map(h => h.book.id)).toEqual([1, 2, 3]);
+    expect(scoped.highlights).toHaveLength(500);
+  });
+  it("applies category OR and document-tag OR, with AND between filter groups", () => {
+    const pool = [highlight(1, 1, "books", ["design"]), highlight(2, 2, "articles", ["science"]), highlight(3, 3, "tweets", ["design"]), highlight(4, 4, "books", ["other"])];
+    expect(scopeHighlights(pool, ["books", "articles"], ["design", "science"], null, 0).highlights.map(h => h.id)).toEqual([1, 2]);
+  });
+  it("can browse sources absent from the first overview page and clamps obsolete page numbers", () => {
+    const pool = Array.from({ length: 1200 }, (_, i) => highlight(i + 1, i < 600 ? 1 : 2));
+    const scoped = scopeHighlights(pool, [], [], 2, 99);
+    expect(scoped.currentPage).toBe(1);
+    expect(scoped.highlights).toHaveLength(100);
+    expect(scoped.highlights.every(h => h.book.id === 2)).toBe(true);
+    expect(scopeHighlights(pool, ["tweets"], [], 2, 99).highlights).toEqual([]);
+  });
+  it("keeps dense source clusters connected with at most two same-source edges per node", () => {
+    const pool = Array.from({ length: 500 }, (_, i) => highlight(i + 1));
+    const { data, neighbors } = buildGraphData(pool, [], { simplified: false, maxNodes: 500 });
+    expect(data.links.length).toBeLessThanOrEqual(1000);
+    const reached = new Set<number>([1]);
+    const pending = [1];
+    while (pending.length) for (const id of neighbors.get(pending.pop()!) ?? []) if (!reached.has(id)) { reached.add(id); pending.push(id); }
+    expect(reached.size).toBe(500);
+  });
+  it("preserves the semantic threshold of 0.4", () => {
+    const pool = [highlight(1, 1), highlight(2, 2), highlight(3, 3)];
+    const vectors = new Map([[1, [1, 0]], [2, [0.4, Math.sqrt(0.84)]], [3, [0.39, Math.sqrt(1 - 0.39 ** 2)]]]);
+    const connections = findCrossConnectionsSemantic(pool, vectors, { minScore: 0.4 });
+    expect(connections.some(c => c.highlightId === 1 && c.relatedId === 2)).toBe(true);
+    expect(connections.some(c => c.highlightId === 1 && c.relatedId === 3)).toBe(false);
+  });
+});
