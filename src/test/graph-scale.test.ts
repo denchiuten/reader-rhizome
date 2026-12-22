@@ -52,7 +52,7 @@ describe("Larger scoped highlight graph", () => {
     expect(scoped.highlights.every(h => h.book.id === 2)).toBe(true);
     expect(scopeHighlights(pool, ["tweets"], [], 2, 99).highlights).toEqual([]);
   });
-  it("keeps dense source clusters connected with at most two same-source edges per node", () => {
+  it("keeps dense source clusters connected within a total edge budget of twice the node count", () => {
     const pool = Array.from({ length: 500 }, (_, i) => highlight(i + 1));
     const { data, neighbors } = buildGraphData(pool, [], { simplified: false, maxNodes: 500 });
     expect(data.links.length).toBeLessThanOrEqual(1000);
@@ -60,6 +60,29 @@ describe("Larger scoped highlight graph", () => {
     const pending = [1];
     while (pending.length) for (const id of neighbors.get(pending.pop()!) ?? []) if (!reached.has(id)) { reached.add(id); pending.push(id); }
     expect(reached.size).toBe(500);
+  });
+  it("pulls large clusters inward with every highlight at most two links from every other highlight", () => {
+    const pool = Array.from({ length: 100 }, (_, i) => highlight(i + 1));
+    const { neighbors } = buildGraphData(pool, [], { simplified: false, maxNodes: 500 });
+    for (const h of pool) {
+      const reached = new Set([h.id, ...neighbors.get(h.id) ?? []]);
+      for (const neighbor of neighbors.get(h.id) ?? []) {
+        for (const id of neighbors.get(neighbor) ?? []) reached.add(id);
+      }
+      expect(reached.size).toBe(pool.length);
+    }
+  });
+  it("handles tiny sources without self-links, duplicate links, or links between sources", () => {
+    const pool = [highlight(1, 1), highlight(2, 2), highlight(3, 2), highlight(4, 3), highlight(5, 3), highlight(6, 3)];
+    const { data } = buildGraphData(pool, [], { simplified: false, maxNodes: 500 });
+    expect(data.links).toHaveLength(4);
+    const byId = new Map(pool.map(h => [h.id, h.book.id]));
+    const keys = data.links.map(l => {
+      expect(l.source).not.toBe(l.target);
+      expect(byId.get(l.source as number)).toBe(byId.get(l.target as number));
+      return [l.source, l.target].sort().join(":");
+    });
+    expect(new Set(keys).size).toBe(keys.length);
   });
   it("preserves the semantic threshold of 0.4", () => {
     const pool = [highlight(1, 1), highlight(2, 2), highlight(3, 3)];

@@ -7,6 +7,9 @@ import { fetchEmbeddings } from "@/lib/embeddings";
 import { findCrossConnectionsLocal, findCrossConnectionsSemantic } from "@/lib/connections";
 import { scopeHighlights } from "@/lib/graphScope";
 import type { CategoryKey } from "@/lib/categories";
+import type { Highlight } from "@/types/highlight";
+
+const EMPTY_HIGHLIGHTS: Highlight[] = [];
 
 export function useReadwiseData() {
   const [params, setParams] = useSearchParams();
@@ -16,14 +19,15 @@ export function useReadwiseData() {
     queryKey: ["highlight-pool", 2], queryFn: fetchHighlightPool, staleTime: 5 * 60_000,
     refetchInterval: query => query.state.data?.expanding && Date.now() - mountedAt.current < 120_000 ? 15_000 : false,
   });
-  const allHighlights = pool.data?.highlights ?? [];
+  const allHighlights = pool.data?.highlights ?? EMPTY_HIGHLIGHTS;
   const categoryKey = params.get("categories") ?? "";
   const tagKey = params.get("tags") ?? "";
   const categories = useMemo(() => categoryKey ? categoryKey.split(",") as CategoryKey[] : [], [categoryKey]);
   const tags = useMemo(() => { try { const value: unknown = JSON.parse(tagKey || "[]"); return Array.isArray(value) && value.every(t => typeof t === "string") ? value as string[] : []; } catch { return []; } }, [tagKey]);
   const rawSource = Number(params.get("source"));
   const sourceId = Number.isSafeInteger(rawSource) && rawSource > 0 ? rawSource : null;
-  const scope = useMemo(() => scopeHighlights(allHighlights, categories, tags, sourceId, Number(params.get("page"))), [allHighlights, categories, tags, sourceId, params]);
+  const page = Number(params.get("page"));
+  const scope = useMemo(() => scopeHighlights(allHighlights, categories, tags, sourceId, page), [allHighlights, categories, tags, sourceId, page]);
   const highlights = scope.highlights;
   // Only the visible page requests vectors. Query memory replaces oversized device caches.
   const embeddings = useQuery({

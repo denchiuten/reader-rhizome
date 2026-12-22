@@ -34,21 +34,24 @@ export function buildGraphData(
   const sameLinks: GraphLink[] = [];
   for (const [bookId, hs] of bySource) {
     const color = colorForBook(bookId, allBookIds);
-    // A ring with short chords keeps the cluster connected in O(n), not O(n²).
+    // Three connected anchors pull inward instead of opening into a hollow ring.
+    // Two spokes per remaining highlight keep the edge budget below 2n.
+    const anchors = Array.from(new Set([0, Math.floor(hs.length / 3), Math.floor(2 * hs.length / 3)]));
     const pairs = new Set<string>();
+    const connect = (i: number, j: number) => {
+      if (i === j) return;
+      const key = `${Math.min(i, j)}:${Math.max(i, j)}`;
+      if (pairs.has(key)) return;
+      pairs.add(key);
+      sameLinks.push({ source: hs[i].id, target: hs[j].id, kind: "same-source", color });
+    };
+    for (let i = 0; i < anchors.length; i++) {
+      for (let j = i + 1; j < anchors.length; j++) connect(anchors[i], anchors[j]);
+    }
     for (let i = 0; i < hs.length; i++) {
-      for (let step = 1; step <= Math.min(2, hs.length - 1); step++) {
-        const j = (i + step) % hs.length;
-        const key = `${Math.min(i, j)}:${Math.max(i, j)}`;
-        if (pairs.has(key)) continue;
-        pairs.add(key);
-        sameLinks.push({
-          source: hs[i].id,
-          target: hs[j].id,
-          kind: "same-source",
-          color,
-        });
-      }
+      if (anchors.includes(i)) continue;
+      connect(i, anchors[i % anchors.length]);
+      connect(i, anchors[(i + 1) % anchors.length]);
     }
   }
 
