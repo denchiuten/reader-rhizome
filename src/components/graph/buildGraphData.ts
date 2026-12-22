@@ -34,9 +34,8 @@ export function buildGraphData(
   const sameLinks: GraphLink[] = [];
   for (const [bookId, hs] of bySource) {
     const color = colorForBook(bookId, allBookIds);
-    // Three connected anchors pull inward instead of opening into a hollow ring.
-    // Two spokes per remaining highlight keep the edge budget below 2n.
-    const anchors = Array.from(new Set([0, Math.floor(hs.length / 3), Math.floor(2 * hs.length / 3)]));
+    // Two differently ordered cycles distribute attraction evenly: no hub highlights.
+    // A seeded shuffle adds shortcuts without recreating the hollow ordered ring.
     const pairs = new Set<string>();
     const connect = (i: number, j: number) => {
       if (i === j) return;
@@ -45,14 +44,15 @@ export function buildGraphData(
       pairs.add(key);
       sameLinks.push({ source: hs[i].id, target: hs[j].id, kind: "same-source", color });
     };
-    for (let i = 0; i < anchors.length; i++) {
-      for (let j = i + 1; j < anchors.length; j++) connect(anchors[i], anchors[j]);
+    const order = hs.map((_, i) => i);
+    for (let i = 0; i < order.length; i++) connect(order[i], order[(i + 1) % order.length]);
+    let seed = (bookId >>> 0) || 1;
+    for (let i = order.length - 1; i > 0; i--) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      const j = seed % (i + 1);
+      [order[i], order[j]] = [order[j], order[i]];
     }
-    for (let i = 0; i < hs.length; i++) {
-      if (anchors.includes(i)) continue;
-      connect(i, anchors[i % anchors.length]);
-      connect(i, anchors[(i + 1) % anchors.length]);
-    }
+    for (let i = 0; i < order.length; i++) connect(order[i], order[(i + 1) % order.length]);
   }
 
   const crossLinks: GraphLink[] = connections.map((c) => ({
@@ -109,7 +109,7 @@ export function buildGraphData(
     highlight: h,
     bookId: h.book.id,
     color: colorForBook(h.book.id, allBookIds),
-    val: 1 + Math.min(8, (degree.get(h.id) || 0) * 0.3),
+    val: 3, // Equal visual weight; layout links must not imply importance.
   }));
 
   const links = [...sameLinks, ...crossLinks].filter(
