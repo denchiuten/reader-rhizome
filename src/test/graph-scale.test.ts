@@ -17,11 +17,28 @@ describe("Larger scoped highlight graph", () => {
     expect(new Set(pages.flatMap(p => p.highlights.map(h => h.id))).size).toBe(2000);
     expect(pages[0].matchingCount).toBe(2000);
   });
-  it("balances the overview so a prolific source does not crowd out smaller sources", () => {
-    const pool = [...Array.from({ length: 1000 }, (_, i) => highlight(i + 1)), highlight(1001, 2), highlight(1002, 3)];
-    const scoped = scopeHighlights(pool, [], [], null, 0);
-    expect(scoped.highlights.slice(0, 3).map(h => h.book.id)).toEqual([1, 2, 3]);
-    expect(scoped.highlights).toHaveLength(500);
+  it("keeps complete source clusters on one page even when the page has unused space", () => {
+    const pool = Array.from({ length: 750 }, (_, i) => highlight(i + 1, Math.floor(i / 250) + 1));
+    const first = scopeHighlights(pool, [], [], null, 0);
+    const second = scopeHighlights(pool, [], [], null, 1);
+    expect(first.highlights).toHaveLength(500);
+    expect(second.highlights).toHaveLength(250);
+    for (const source of [1, 2, 3]) {
+      expect([first, second].filter(p => p.highlights.some(h => h.book.id === source))).toHaveLength(1);
+    }
+    const uneven = Array.from({ length: 900 }, (_, i) => highlight(i + 1, Math.floor(i / 300) + 1));
+    expect(scopeHighlights(uneven, [], [], null, 0).pageCount).toBe(3);
+    for (let page = 0; page < 3; page++) {
+      expect(scopeHighlights(uneven, [], [], null, page).highlights).toHaveLength(300);
+    }
+  });
+  it("splits only oversized sources and reaches every highlight within the limit", () => {
+    const pool = [...Array.from({ length: 1100 }, (_, i) => highlight(i + 1)),
+      ...Array.from({ length: 200 }, (_, i) => highlight(i + 1101, 2))];
+    const pages = Array.from({ length: 3 }, (_, page) => scopeHighlights(pool, [], [], null, page));
+    expect(pages.map(p => p.highlights.length)).toEqual([500, 500, 300]);
+    expect(pages[2].highlights.filter(h => h.book.id === 2)).toHaveLength(200);
+    expect(new Set(pages.flatMap(p => p.highlights.map(h => h.id))).size).toBe(1300);
   });
   it("applies category OR and document-tag OR, with AND between filter groups", () => {
     const pool = [highlight(1, 1, "books", ["design"]), highlight(2, 2, "articles", ["science"]), highlight(3, 3, "tweets", ["design"]), highlight(4, 4, "books", ["other"])];

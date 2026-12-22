@@ -8,6 +8,7 @@
 - [x] Apply and verify Neon Obsidian across Reading charts, legends and reading accents.
 
 # Larger highlight graph
+- [x] Keep source clusters whole within the 500-highlight limit and verify paging in the graph.
 - [x] Expand the server-only saved pool to 2,000 highlights without blocking cached loads.
 - [x] Add source browsing and bounded pages with source-balanced overview sampling.
 - [x] Bound graph links and embedding work to the visible page; verify filters, paging and mobile.

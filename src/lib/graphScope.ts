@@ -2,7 +2,7 @@ import type { Highlight } from "@/types/highlight";
 
 export const GRAPH_PAGE_SIZE = 500;
 
-// Round-robin sources so one prolific document cannot crowd out the overview.
+// Keep source clusters whole; only a source larger than the page limit is split.
 export function scopeHighlights(pool: Highlight[], categories: string[], tags: string[], sourceId: number | null, page: number) {
   const matching = pool.filter(h =>
     (!categories.length || categories.includes(h.book.category ?? "")) &&
@@ -13,12 +13,20 @@ export function scopeHighlights(pool: Highlight[], categories: string[], tags: s
     if (!groups.has(h.book.id)) groups.set(h.book.id, []);
     groups.get(h.book.id)!.push(h);
   }
-  const ordered: Highlight[] = [];
-  const sources = [...groups.values()];
-  for (let index = 0; ordered.length < matching.length; index++) {
-    for (const source of sources) if (source[index]) ordered.push(source[index]);
+  const pages: Highlight[][] = [];
+  let current: Highlight[] = [];
+  for (const source of groups.values()) {
+    for (let offset = 0; offset < source.length; offset += GRAPH_PAGE_SIZE) {
+      const cluster = source.slice(offset, offset + GRAPH_PAGE_SIZE);
+      if (current.length && current.length + cluster.length > GRAPH_PAGE_SIZE) {
+        pages.push(current);
+        current = [];
+      }
+      current.push(...cluster);
+    }
   }
-  const pageCount = Math.max(1, Math.ceil(ordered.length / GRAPH_PAGE_SIZE));
+  if (current.length) pages.push(current);
+  const pageCount = Math.max(1, pages.length);
   const currentPage = Math.min(Math.max(0, Math.floor(page) || 0), pageCount - 1);
-  return { highlights: ordered.slice(currentPage * GRAPH_PAGE_SIZE, (currentPage + 1) * GRAPH_PAGE_SIZE), matchingCount: matching.length, pageCount, currentPage };
+  return { highlights: pages[currentPage] ?? [], matchingCount: matching.length, pageCount, currentPage };
 }

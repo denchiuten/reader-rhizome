@@ -119,7 +119,7 @@ const Index = () => {
                 align="start"
                 className="w-80 text-xs leading-relaxed text-muted-foreground"
               >
-                This is Dennis Chiuten’s personal Readwise highlight graph, shared publicly so friends and colleagues can explore the ideas he’s reading. It saves up to 2,000 recent highlights and shows source-balanced pages of up to 500. Browse a source or filter by category and document tags to explore the larger collection. Connections are calculated within the visible page.
+                This is Dennis Chiuten’s personal Readwise highlight graph, shared publicly so friends and colleagues can explore the ideas he’s reading. It saves up to 2,000 recent highlights and keeps each source’s highlights together on pages of up to 500. Only sources larger than 500 are split. Browse a source or filter by category and document tags to explore the larger collection. Connections are calculated within the visible page.
               </PopoverContent>
             </Popover>
           </div>
