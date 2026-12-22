@@ -8,6 +8,7 @@
 - [x] Apply and verify Neon Obsidian across Reading charts, legends and reading accents.
 
 # Larger highlight graph
+- [x] Restore dense source attraction with invisible internal lines; verified desktop/mobile and all 36 tests.
 - [x] Replace hollow ring clusters with bounded inward-pulling connections; verify tests and desktop/mobile appearance.
 - [x] Keep source clusters whole within the 500-highlight limit and verify paging in the graph.
 - [x] Expand the server-only saved pool to 2,000 highlights without blocking cached loads.

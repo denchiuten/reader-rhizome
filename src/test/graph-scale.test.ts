@@ -52,10 +52,10 @@ describe("Larger scoped highlight graph", () => {
     expect(scoped.highlights.every(h => h.book.id === 2)).toBe(true);
     expect(scopeHighlights(pool, ["tweets"], [], 2, 99).highlights).toEqual([]);
   });
-  it("keeps dense source clusters connected within a total edge budget of twice the node count", () => {
+  it("keeps dense source clusters connected within a bounded spring budget", () => {
     const pool = Array.from({ length: 500 }, (_, i) => highlight(i + 1));
     const { data, neighbors } = buildGraphData(pool, [], { simplified: false, maxNodes: 500 });
-    expect(data.links.length).toBeLessThanOrEqual(1000);
+    expect(data.links.length).toBeLessThanOrEqual(50 * pool.length);
     const reached = new Set<number>([1]);
     const pending = [1];
     while (pending.length) for (const id of neighbors.get(pending.pop()!) ?? []) if (!reached.has(id)) { reached.add(id); pending.push(id); }
@@ -66,8 +66,7 @@ describe("Larger scoped highlight graph", () => {
       const pool = Array.from({ length: size }, (_, i) => highlight(i + 1));
       const { data, neighbors } = buildGraphData(pool, [], { simplified: false, maxNodes: 500 });
       for (const h of pool) {
-        expect(neighbors.get(h.id)!.size).toBeGreaterThanOrEqual(2);
-        expect(neighbors.get(h.id)!.size).toBeLessThanOrEqual(4);
+        expect(neighbors.get(h.id)!.size).toBe(Math.min(size - 1, 100));
       }
       expect(new Set(data.nodes.map(n => n.val))).toEqual(new Set([3]));
       expect(buildGraphData(pool, [], { simplified: false, maxNodes: 500 }).data.links).toEqual(data.links);
@@ -76,6 +75,13 @@ describe("Larger scoped highlight graph", () => {
     const { data } = buildGraphData(pool, [{ highlightId: 1, relatedId: 3, snippet: "Related", score: 0.8 }], { simplified: false, maxNodes: 500 });
     expect(data.nodes.map(n => n.val)).toEqual([3, 3, 3]);
     expect(data.links.filter(l => l.kind === "cross-source")).toHaveLength(1);
+  });
+  it("restores all-to-all spring attraction for smaller sources", () => {
+    for (const size of [2, 3, 20, 100]) {
+      const pool = Array.from({ length: size }, (_, i) => highlight(i + 1));
+      const { data } = buildGraphData(pool, [], { simplified: false, maxNodes: 500 });
+      expect(data.links).toHaveLength(size * (size - 1) / 2);
+    }
   });
   it("handles tiny sources without self-links, duplicate links, or links between sources", () => {
     const pool = [highlight(1, 1), highlight(2, 2), highlight(3, 2), highlight(4, 3), highlight(5, 3), highlight(6, 3)];

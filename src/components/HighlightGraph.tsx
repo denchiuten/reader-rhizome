@@ -105,6 +105,8 @@ export function HighlightGraph({
           const l = link as GraphLink | null;
           setHoveredLink(l && l.kind === "cross-source" ? l : null);
         }}
+        // Hidden spring links still participate in the force simulation.
+        linkVisibility={(l) => (l as GraphLink).kind === "cross-source"}
         linkWidth={(l) => {
           const link = l as GraphLink;
           const isHovered = hoveredLink === link;

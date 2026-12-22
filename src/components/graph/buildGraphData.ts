@@ -34,8 +34,9 @@ export function buildGraphData(
   const sameLinks: GraphLink[] = [];
   for (const [bookId, hs] of bySource) {
     const color = colorForBook(bookId, allBookIds);
-    // Two differently ordered cycles distribute attraction evenly: no hub highlights.
-    // A seeded shuffle adds shortcuts without recreating the hollow ordered ring.
+    // Restore dense spring attraction without anchor highlights. Small sources
+    // are all-to-all; large sources get up to 100 evenly distributed neighbors
+    // (at most 50 links per node overall) to bound simulation work.
     const pairs = new Set<string>();
     const connect = (i: number, j: number) => {
       if (i === j) return;
@@ -45,14 +46,18 @@ export function buildGraphData(
       sameLinks.push({ source: hs[i].id, target: hs[j].id, kind: "same-source", color });
     };
     const order = hs.map((_, i) => i);
-    for (let i = 0; i < order.length; i++) connect(order[i], order[(i + 1) % order.length]);
     let seed = (bookId >>> 0) || 1;
     for (let i = order.length - 1; i > 0; i--) {
       seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
       const j = seed % (i + 1);
       [order[i], order[j]] = [order[j], order[i]];
     }
-    for (let i = 0; i < order.length; i++) connect(order[i], order[(i + 1) % order.length]);
+    const offsets = Math.min(50, Math.floor(order.length / 2));
+    for (let i = 0; i < order.length; i++) {
+      for (let offset = 1; offset <= offsets; offset++) {
+        connect(order[i], order[(i + offset) % order.length]);
+      }
+    }
   }
 
   const crossLinks: GraphLink[] = connections.map((c) => ({

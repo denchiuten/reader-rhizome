@@ -58,21 +58,14 @@ export function GraphLegend({
       {open && (
         <div className="max-h-[calc(100vh-8rem)] overflow-y-auto border-t border-border px-2.5 py-2">
           <div className="mb-1 text-[10px] uppercase tracking-wider text-muted-foreground/70">
-            Edges
+            Graph key
           </div>
           <ul className="mb-3 space-y-1.5">
             <li className="flex items-center gap-2">
-              <svg width="28" height="6" className="flex-shrink-0">
-                <line
-                  x1="0"
-                  y1="3"
-                  x2="28"
-                  y2="3"
-                  stroke="hsl(248, 24%, 55%)"
-                  strokeWidth="1.5"
-                />
+              <svg width="28" height="8" className="flex-shrink-0">
+                <circle cx="14" cy="4" r="3" fill="currentColor" />
               </svg>
-              <span className="text-foreground/80">Same source</span>
+              <span className="text-foreground/80">Each dot is a highlight</span>
             </li>
             <li className="flex items-center gap-2">
               <svg width="28" height="6" className="flex-shrink-0">
