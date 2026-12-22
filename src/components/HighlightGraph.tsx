@@ -28,6 +28,9 @@ interface Props {
   maxNodes?: number;
   focusBookId?: number | null;
   onFocusHandled?: () => void;
+  /** While set, clicking a highlight adds or removes it from the theme selection. */
+  onTogglePick?: (h: Highlight) => void;
+  pickedIds?: Set<number> | null;
 }
 
 export function HighlightGraph({
@@ -43,6 +46,8 @@ export function HighlightGraph({
   maxNodes = 60,
   focusBookId = null,
   onFocusHandled,
+  onTogglePick,
+  pickedIds = null,
 }: Props) {
   const fgRef = useRef<ForceGraphMethods | undefined>(undefined);
   const hoverRef = useRef<number | null>(null);
@@ -69,6 +74,7 @@ export function HighlightGraph({
         enableNodeDrag={!simplified}
         onNodeClick={(node) => {
           const n = node as unknown as GraphNode;
+          if (onTogglePick) return onTogglePick(n.highlight);
           onSelect(n.highlight);
           if (fgRef.current) {
             fgRef.current.centerAt(n.x ?? 0, n.y ?? 0, 600);
@@ -78,10 +84,10 @@ export function HighlightGraph({
         onNodeHover={(node) => {
           hoverRef.current = node ? (node as unknown as GraphNode).id : null;
         }}
-        onBackgroundClick={() => onSelect(null)}
+        onBackgroundClick={() => { if (!onTogglePick) onSelect(null); }}
         onLinkClick={(link) => {
           const l = link as GraphLink;
-          if (l.kind !== "cross-source" || !onSelectConnection) return;
+          if (l.kind !== "cross-source" || !onSelectConnection || onTogglePick) return;
           const sId = typeof l.source === "object" ? l.source.id : l.source;
           const tId = typeof l.target === "object" ? l.target.id : l.target;
           const a = highlightById.get(sId as number);
@@ -142,6 +148,7 @@ export function HighlightGraph({
             hoveredId: hoverRef.current,
             neighbors,
             labelNodeIds: data.labelNodeIds,
+            pickedIds,
           });
         }}
         nodePointerAreaPaint={(node, color, ctx) => {

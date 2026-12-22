@@ -12,3 +12,6 @@
 - [x] Expand the server-only saved pool to 2,000 highlights without blocking cached loads.
 - [x] Add source browsing and bounded pages with source-balanced overview sampling.
 - [x] Bound graph links and embedding work to the visible page; verify filters, paging and mobile.
+
+# Theme analysis
+- [x] Let readers select highlights on the graph page and get AI themes and strongest connections; verified on desktop and mobile.

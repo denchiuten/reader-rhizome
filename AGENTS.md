@@ -19,3 +19,4 @@
 - Keep Reading palette tokens in src/index.css and scope reading accents to reading-theme, including portaled details, so charts, legends and shelves stay consistent without recoloring the graph UI.
 
 - Keep the larger highlight snapshot server-only; bound visible graphs to whole-source pages (split only oversized sources), request embeddings only for visible highlights, and use linear same-source edges so collection size does not multiply graph work.
+- Analyse themes through an edge function that takes highlight IDs only and reads text from the server-only snapshot, so the public endpoint cannot be used to send arbitrary text to the AI Gateway; call the Gateway through its SDK with types in `supabase/functions/_shared/ai-gateway`.

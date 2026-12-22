@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from 'react-router-dom';
 import { AppHeader } from '@/components/AppHeader';
-import { AlertTriangle, Info, Loader2, RefreshCw } from "lucide-react";
+import { AlertTriangle, Info, Loader2, RefreshCw, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -14,6 +14,10 @@ import { CategoryFilter } from "@/components/CategoryFilter";
 import { TagFilter } from "@/components/TagFilter";
 import { SourcePicker } from "@/components/graph/SourcePicker";
 import { GraphLegend } from "@/components/GraphLegend";
+import { ThemePickerBar } from "@/components/graph/ThemePickerBar";
+import { ThemePanel } from "@/components/ThemePanel";
+import { useThemeAnalysis } from "@/hooks/useThemeAnalysis";
+import { togglePicked } from "@/lib/themes";
 import { useReadwiseData } from "@/hooks/useReadwiseData";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useElementSize } from "@/hooks/useElementSize";
@@ -52,7 +56,22 @@ const Index = () => {
     if (!loading && source > 0 && highlights.some(h => h.book.id === source)) setFocusBookId(source);
   }, [searchParams, loading, highlights]);
 
-  useEffect(() => { setSelection(null); }, [highlights]);
+  // Theme analysis: readers pick highlights on the visible page, then ask for themes.
+  const [picking, setPicking] = useState(false);
+  const [picked, setPicked] = useState<number[]>([]);
+  const [themesOpen, setThemesOpen] = useState(false);
+  const themes = useThemeAnalysis();
+  const resetThemes = themes.reset;
+  const pickedIds = useMemo(() => new Set(picked), [picked]);
+  const stopPicking = () => { setPicking(false); setPicked([]); setThemesOpen(false); };
+  const runThemes = () => { setSelection(null); setThemesOpen(true); themes.mutate(picked); };
+
+  useEffect(() => {
+    setSelection(null);
+    setPicked([]);
+    setThemesOpen(false);
+    resetThemes();
+  }, [highlights, resetThemes]);
 
   const selectedHighlight = selection?.kind === "highlight" ? selection.highlight : null;
   const selectHighlight = (h: Highlight | null) =>
@@ -61,18 +80,34 @@ const Index = () => {
   // Esc clears any selection / connection view
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && (selection !== null || focusBookId !== null)) {
+      if (e.key !== "Escape") return;
+      if (selection !== null || focusBookId !== null) {
         setSelection(null);
         setFocusBookId(null);
-      }
+      } else if (themesOpen) setThemesOpen(false);
+      else if (picking) { setPicking(false); setPicked([]); }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [selection, focusBookId]);
+  }, [selection, focusBookId, themesOpen, picking]);
 
   const sourceCount = useMemo(
     () => new Set(highlights.map((h) => h.book.id)).size,
     [highlights],
+  );
+
+  const themePanel = (hideClose: boolean) => (
+    <ThemePanel
+      highlights={highlights}
+      count={picked.length}
+      analysis={themes.data}
+      loading={themes.isPending}
+      error={themes.isError ? themes.error.message : null}
+      onRetry={runThemes}
+      onClose={() => setThemesOpen(false)}
+      onOpenHighlight={selectHighlight}
+      hideClose={hideClose}
+    />
   );
 
   const headerStats = (
@@ -149,7 +184,17 @@ const Index = () => {
               onChange={setTags}
               disabled={loading}
             />
-          
+            <Button
+              variant={picking ? "default" : "outline"}
+              size="sm"
+              className="h-7 gap-1.5 px-2.5 text-xs"
+              aria-pressed={picking}
+              disabled={loading || highlights.length === 0}
+              onClick={() => { if (picking) stopPicking(); else { setSelection(null); setPicking(true); } }}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              Find themes
+            </Button>
           </div>
         </div>
         <Button
@@ -209,7 +254,18 @@ const Index = () => {
                 maxNodes={9999}
                 focusBookId={focusBookId}
                 onFocusHandled={() => setFocusBookId(null)}
+                onTogglePick={picking ? (h) => setPicked((p) => togglePicked(p, h.id)) : undefined}
+                pickedIds={picking ? pickedIds : null}
               />
+              {picking && (
+                <ThemePickerBar
+                  count={picked.length}
+                  analyzing={themes.isPending}
+                  onAnalyze={runThemes}
+                  onClear={() => setPicked([])}
+                  onExit={stopPicking}
+                />
+              )}
               <GraphLegend
                 highlights={highlights}
                 onFocusSource={(id) => setFocusBookId(id)}
@@ -247,9 +303,9 @@ const Index = () => {
         </div>
 
         {/* Desktop side panel */}
-        {!isMobile && selection && (
+        {!isMobile && (selection || themesOpen) && (
           <aside className="w-[380px] flex-shrink-0 overflow-hidden border-l border-border">
-            {selection.kind === "highlight" ? (
+            {!selection ? themePanel(false) : selection.kind === "highlight" ? (
               <HighlightDetail
                 highlight={selection.highlight}
                 allHighlights={highlights}
@@ -273,8 +329,12 @@ const Index = () => {
 
       {/* Mobile bottom sheet */}
       {isMobile && (
-        <Sheet open={!!selection} onOpenChange={(open) => !open && setSelection(null)}>
+        <Sheet
+          open={!!selection || themesOpen}
+          onOpenChange={(open) => { if (!open) { if (selection) setSelection(null); else setThemesOpen(false); } }}
+        >
           <SheetContent side="bottom" className="h-[80vh] p-0">
+            {!selection && themesOpen && themePanel(true)}
             {selection?.kind === "highlight" && (
               <HighlightDetail
                 highlight={selection.highlight}

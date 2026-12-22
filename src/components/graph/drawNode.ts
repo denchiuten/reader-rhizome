@@ -6,6 +6,8 @@ export interface DrawNodeOptions {
   hoveredId: number | null;
   neighbors: Map<number, Set<number>>;
   labelNodeIds: Set<number>;
+  /** Highlights chosen for theme analysis; null when not choosing. */
+  pickedIds?: Set<number> | null;
 }
 
 export function drawNode(
@@ -14,7 +16,8 @@ export function drawNode(
   globalScale: number,
   opts: DrawNodeOptions,
 ) {
-  const { selectedId, selectedPair, hoveredId, neighbors, labelNodeIds } = opts;
+  const { selectedId, selectedPair, hoveredId, neighbors, labelNodeIds, pickedIds = null } = opts;
+  const picked = !!pickedIds?.has(node.id);
   const r = node.val;
 
   let alpha = 1;
@@ -28,6 +31,7 @@ export function drawNode(
       alpha = isNeighbor ? 0.95 : 0.18;
     }
   }
+  if (picked) alpha = 1;
   ctx.globalAlpha = alpha;
 
   if (node.id === selectedId) {
@@ -44,6 +48,14 @@ export function drawNode(
   ctx.strokeStyle = "hsla(245, 50%, 91%, 0.4)";
   ctx.lineWidth = 0.5;
   ctx.stroke();
+
+  if (picked) {
+    ctx.beginPath();
+    ctx.arc(node.x!, node.y!, r + 3, 0, 2 * Math.PI);
+    ctx.strokeStyle = "#FFFFFF";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
 
   if (labelNodeIds.has(node.id)) {
     const fontSize = Math.max(11, 13 / globalScale);
