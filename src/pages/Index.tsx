@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { AppHeader } from '@/components/AppHeader';
 import { AlertTriangle, Info, Loader2, RefreshCw, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
@@ -17,7 +17,7 @@ import { GraphLegend } from "@/components/GraphLegend";
 import { ThemePickerBar } from "@/components/graph/ThemePickerBar";
 import { ThemePanel } from "@/components/ThemePanel";
 import { useThemeAnalysis } from "@/hooks/useThemeAnalysis";
-import { togglePicked } from "@/lib/themes";
+import { MIN_THEME_HIGHLIGHTS, sampleThemeHighlights, togglePicked } from "@/lib/themes";
 import { useReadwiseData } from "@/hooks/useReadwiseData";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useElementSize } from "@/hooks/useElementSize";
@@ -56,26 +56,41 @@ const Index = () => {
     if (!loading && source > 0 && highlights.some(h => h.book.id === source)) setFocusBookId(source);
   }, [searchParams, loading, highlights]);
 
-  // Theme analysis: readers pick highlights on the visible page, then ask for themes.
+  // Automatic discovery is the default; manual picks remain optional.
   const [picking, setPicking] = useState(false);
   const [picked, setPicked] = useState<number[]>([]);
   const [themesOpen, setThemesOpen] = useState(false);
+  const [themeSourceId, setThemeSourceId] = useState<number | null>(null);
+  const [themeRequest, setThemeRequest] = useState<{ ids: number[]; label: string } | null>(null);
   const themes = useThemeAnalysis();
   const resetThemes = themes.reset;
   const pickedIds = useMemo(() => new Set(picked), [picked]);
   const stopPicking = () => { setPicking(false); setPicked([]); setThemesOpen(false); };
-  const runThemes = () => { setSelection(null); setThemesOpen(true); themes.mutate(picked); };
+  const startThemes = (ids: number[], label: string) => {
+    if (ids.length < MIN_THEME_HIGHLIGHTS || themes.isPending) return;
+    setSelection(null); setPicking(false); setPicked([]);
+    setThemeRequest({ ids, label }); setThemesOpen(true); themes.mutate(ids);
+  };
+  const runThemes = () => startThemes(picked, "Manually selected highlights");
+  const activeSourceId = selection?.kind === "highlight" ? selection.highlight.book.id : sourceId ?? themeSourceId;
+  const activeSourceTitle = highlights.find(h => h.book.id === activeSourceId)?.book.title;
+  const pageSample = useMemo(() => sampleThemeHighlights(highlights, connections), [highlights, connections]);
+  const sourceSample = useMemo(() => activeSourceId === null ? [] : sampleThemeHighlights(highlights, connections, activeSourceId), [highlights, connections, activeSourceId]);
 
   useEffect(() => {
     setSelection(null);
     setPicked([]);
     setThemesOpen(false);
+    setThemeSourceId(null);
+    setThemeRequest(null);
     resetThemes();
   }, [highlights, resetThemes]);
 
   const selectedHighlight = selection?.kind === "highlight" ? selection.highlight : null;
-  const selectHighlight = (h: Highlight | null) =>
+  const selectHighlight = (h: Highlight | null) => {
+    if (h) setThemeSourceId(h.book.id);
     setSelection(h ? { kind: "highlight", highlight: h } : null);
+  };
 
   // Esc clears any selection / connection view
   useEffect(() => {
@@ -99,11 +114,12 @@ const Index = () => {
   const themePanel = (hideClose: boolean) => (
     <ThemePanel
       highlights={highlights}
-      count={picked.length}
+      count={themeRequest?.ids.length ?? picked.length}
+      scopeLabel={themeRequest?.label}
       analysis={themes.data}
       loading={themes.isPending}
       error={themes.isError ? themes.error.message : null}
-      onRetry={runThemes}
+      onRetry={() => { if (themeRequest) startThemes(themeRequest.ids, themeRequest.label); }}
       onClose={() => setThemesOpen(false)}
       onOpenHighlight={selectHighlight}
       hideClose={hideClose}
@@ -185,17 +201,41 @@ const Index = () => {
               disabled={loading}
             />
             <Button
+              variant="outline"
+              size="sm"
+              className="h-7 gap-1.5 px-2.5 text-xs"
+              disabled={loading || themes.isPending || pageSample.length < MIN_THEME_HIGHLIGHTS}
+              onClick={() => startThemes(pageSample, `Page ${currentPage + 1} · representative sample of ${highlights.length} highlights`)}
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              Analyze page
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              className="h-7 gap-1.5 px-2.5 text-xs"
+              disabled={loading || themes.isPending || sourceSample.length < MIN_THEME_HIGHLIGHTS}
+              title={activeSourceTitle ? `Analyze ${activeSourceTitle} and its connected ideas` : "Choose a source or click a highlight or legend source first"}
+              onClick={() => startThemes(sourceSample, `${activeSourceTitle} · source and connected ideas on this page`)}
+            >
+              Analyze source
+            </Button>
+            <Button
               variant={picking ? "default" : "outline"}
               size="sm"
               className="h-7 gap-1.5 px-2.5 text-xs"
               aria-pressed={picking}
-              disabled={loading || highlights.length === 0}
+              disabled={loading || themes.isPending || highlights.length === 0}
               onClick={() => { if (picking) stopPicking(); else { setSelection(null); setPicking(true); } }}
             >
               <Sparkles className="h-3.5 w-3.5" />
-              Find themes
+              Select highlights
             </Button>
+            <span className="max-w-full truncate text-[10px] text-muted-foreground" title={activeSourceTitle}>
+              {activeSourceTitle ? `Source: ${activeSourceTitle}` : "For source themes, click a highlight or choose a source."}
+            </span>
           </div>
+          <p className="mt-1 text-[10px] text-muted-foreground">Automatic analysis samples up to 25 highlights from this page and uses AI credits.</p>
         </div>
         <Button
           variant="outline"
@@ -254,7 +294,7 @@ const Index = () => {
                 maxNodes={9999}
                 focusBookId={focusBookId}
                 onFocusHandled={() => setFocusBookId(null)}
-                onTogglePick={picking ? (h) => setPicked((p) => togglePicked(p, h.id)) : undefined}
+                onTogglePick={picking ? (h) => { if (!themes.isPending) setPicked((p) => togglePicked(p, h.id)); } : undefined}
                 pickedIds={picking ? pickedIds : null}
               />
               {picking && (
@@ -268,7 +308,7 @@ const Index = () => {
               )}
               <GraphLegend
                 highlights={highlights}
-                onFocusSource={(id) => setFocusBookId(id)}
+                onFocusSource={(id) => { setFocusBookId(id); setThemeSourceId(id); setSelection(null); }}
                 defaultOpen={!isMobile}
                 compact={isMobile}
               />
@@ -334,6 +374,8 @@ const Index = () => {
           onOpenChange={(open) => { if (!open) { if (selection) setSelection(null); else setThemesOpen(false); } }}
         >
           <SheetContent side="bottom" className="h-[80vh] p-0">
+            <SheetTitle className="sr-only">{selection ? "Highlight details" : "AI theme analysis"}</SheetTitle>
+            <SheetDescription className="sr-only">Explore highlights and their related ideas.</SheetDescription>
             {!selection && themesOpen && themePanel(true)}
             {selection?.kind === "highlight" && (
               <HighlightDetail

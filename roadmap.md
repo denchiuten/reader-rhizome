@@ -16,4 +16,5 @@
 - [x] Bound graph links and embedding work to the visible page; verify filters, paging and mobile.
 
 # Theme analysis
+- [x] Add automatic page and source-neighborhood sampling; verified real AI results, desktop/mobile controls, manual selection, and all 41 tests.
 - [x] Let readers select highlights on the graph page and get AI themes and strongest connections; verified on desktop and mobile.

@@ -11,6 +11,7 @@ const stripMarkdown = (md: string) => md.replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1
 interface Props {
   highlights: Highlight[];
   count: number;
+  scopeLabel?: string;
   analysis: ThemeAnalysis | undefined;
   loading: boolean;
   error: string | null;
@@ -39,7 +40,7 @@ function Quote({ highlight, onOpen }: { highlight: Highlight; onOpen: () => void
 }
 
 export function ThemePanel({
-  highlights, count, analysis, loading, error, onRetry, onClose, onOpenHighlight, hideClose = false,
+  highlights, count, scopeLabel, analysis, loading, error, onRetry, onClose, onOpenHighlight, hideClose = false,
 }: Props) {
   const byId = new Map(highlights.map((h) => [h.id, h]));
   const find = (ids: number[]) => ids.map((id) => byId.get(id)).filter((h): h is Highlight => !!h);
@@ -55,6 +56,7 @@ export function ThemePanel({
           <h2 className="mt-1 text-base font-semibold text-foreground">
             Themes across {analysis && !loading ? analysis.analyzedIds.length : count} highlights
           </h2>
+          {scopeLabel && <p className="mt-1 break-words text-xs text-muted-foreground">{scopeLabel}</p>}
         </div>
         {!hideClose && (
           <Button variant="ghost" size="icon" onClick={onClose} aria-label="Close" className="flex-shrink-0">
@@ -73,7 +75,7 @@ export function ThemePanel({
               <Skeleton className="h-20 w-full" />
               <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                 <Loader2 className="h-3 w-3 animate-spin" />
-                Reading the selected highlights… this can take up to a minute.
+                Reading these highlights… this can take up to a minute.
               </p>
             </div>
           ) : error ? (
