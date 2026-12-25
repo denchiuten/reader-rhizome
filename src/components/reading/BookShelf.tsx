@@ -1,38 +1,36 @@
 import { useState } from 'react';
-import { BookOpen, Network, Star } from 'lucide-react';
-import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Progress } from '@/components/ui/progress';
-import { Markdown } from '@/components/Markdown';
+import { BookCover } from '@/components/reading/BookCover';
+import { BookDetails } from '@/components/reading/BookDetails';
+import { Stars } from '@/components/reading/Stars';
+import { genreColor, genreName } from '@/lib/genre-colors';
+import { finishLabel, genreOf } from '@/lib/reading';
+import { cn } from '@/lib/utils';
 import type { ReadingBook } from '@/types/reading';
 
-function Cover({ book }: { book: ReadingBook }) {
-  const [failed, setFailed] = useState(false);
-  const [fallbackFailed, setFallbackFailed] = useState(false);
-  const src = !failed ? book.cover : !fallbackFailed ? book.fallbackCover : null;
-  return <div className="reading-cover flex aspect-[2/3] w-full items-center justify-center overflow-hidden rounded-sm bg-muted">
-    {src ? <img src={src} alt={`${book.title} cover`} loading="lazy" className="h-full w-full object-cover" onError={() => failed ? setFallbackFailed(true) : setFailed(true)} /> : <BookOpen className="h-8 w-8 text-muted-foreground" />}
-  </div>;
+function CoverButton({ book, onOpen, className }: { book: ReadingBook; onOpen: () => void; className?: string }) {
+  return <button type="button" onClick={onOpen} aria-label={`View ${book.title}`} className={cn('block w-full rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background', className)}><BookCover book={book} /></button>;
 }
 
 export function BookShelf({ title, books, current = false }: { title: string; books: ReadingBook[]; current?: boolean }) {
   const [selectedId, setSelectedId] = useState<number | null>(null);
-  const selected = books.find(book => book.id === selectedId);
   const [expanded, setExpanded] = useState(false);
-  const visible = expanded ? books : books.slice(0, current ? 6 : 12);
-  return <section className="border-b border-border py-8">
-    <div className="mb-6 flex items-baseline justify-between gap-3"><h2 className="text-lg font-semibold">{title} <span className="ml-2 text-sm font-normal text-muted-foreground">{books.length}</span></h2>{books.length > (current ? 6 : 12) && <Button variant="ghost" size="sm" onClick={() => setExpanded(!expanded)}>{expanded ? 'Show less' : 'View all'}</Button>}</div>
-    {books.length ? <div className="grid grid-cols-2 gap-x-5 gap-y-7 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">{visible.map(b => <article key={b.id} className="min-w-0">
-      <Button variant="ghost" onClick={() => setSelectedId(b.id)} className="h-auto w-full p-0 hover:bg-transparent" aria-label={`View ${b.title}`}><Cover book={b} /></Button>
-      <h3 className="mt-3 break-words text-sm font-medium leading-snug">{b.title}</h3><p className="mt-1 break-words text-xs text-muted-foreground">{b.author}</p>
-      {current ? <div className="mt-3">{b.progress !== null ? <><Progress value={b.progress * 100} className="h-1" /><p className="mt-1.5 text-xs text-muted-foreground">{Math.round(b.progress * 100)}% complete</p></> : <p className="text-xs text-muted-foreground">In progress</p>}</div> : <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">{b.rating !== null && <span className="flex items-center gap-1 text-primary"><Star className="h-3 w-3" />{b.rating}</span>}{b.finished_reading_at && <span>{new Date(b.finished_reading_at).toLocaleDateString('en', { month: 'short', day: 'numeric', timeZone: 'UTC' })}</span>}</div>}
-    </article>)}</div> : <p className="py-8 text-sm text-muted-foreground">{current ? 'No books currently in progress.' : 'No finished books in this year.'}</p>}
-    <Dialog open={!!selected} onOpenChange={open => !open && setSelectedId(null)}><DialogContent className="reading-theme max-h-[85vh] overflow-y-auto sm:max-w-lg">{selected && <>
-      <DialogHeader><DialogTitle className="pr-5 leading-snug">{selected.title}</DialogTitle></DialogHeader>
-      <div className="flex items-start gap-5"><div className="w-28 shrink-0"><Cover book={selected} /></div><div className="min-w-0 space-y-2 text-sm"><p>{selected.author}</p><p className="capitalize text-muted-foreground">{selected.status.replace(/_/g, ' ')}</p>{selected.rating !== null && <p className="flex items-center gap-1"><Star className="h-4 w-4 text-primary" />{selected.rating} / 5</p>}{selected.pages && <p className="text-muted-foreground">{selected.pages} pages</p>}{selected.format && <p className="text-muted-foreground">{selected.format}</p>}{selected.finished_reading_at && <p className="text-muted-foreground">Finished {new Date(selected.finished_reading_at).toLocaleDateString()}</p>}</div></div>
-      {selected.review && <div><h3 className="mb-2 text-sm font-semibold">Dennis’ review</h3><Markdown className="text-sm">{selected.review}</Markdown></div>}
-      {selected.highlightBookId !== null && <Button asChild variant="outline"><Link to={`/graph?source=${selected.highlightBookId}`}><Network />View highlights</Link></Button>}
-    </>}</DialogContent></Dialog>
+  const limit = current ? 6 : 12;
+  const visible = expanded ? books : books.slice(0, limit);
+  return <section>
+    <div className="mb-5 flex min-h-11 items-center justify-between gap-3"><h2 className="reading-heading">{title} <span className="ml-1 font-sans text-base font-medium text-muted-foreground">{books.length}</span></h2>{books.length > limit && <Button variant="link" className="h-11 px-0 text-base font-semibold underline" onClick={() => setExpanded(!expanded)}>{expanded ? 'Show less' : 'View all'}</Button>}</div>
+    {!books.length ? <p className="py-8 text-muted-foreground">{current ? 'No books currently in progress.' : 'No finished books in this year.'}</p>
+      : current ? <div className="grid grid-cols-2 gap-x-5 gap-y-7 sm:grid-cols-3">{visible.map(b => <article key={b.id} className="min-w-0 lg:flex lg:items-end lg:gap-5">
+        <CoverButton book={b} onOpen={() => setSelectedId(b.id)} className="lg:w-32 lg:shrink-0" />
+        <div className="mt-3 min-w-0 flex-1 lg:mt-0"><h3 className="break-words text-lg font-semibold leading-tight lg:font-display lg:text-2xl lg:font-normal lg:leading-tight">{b.title}</h3><p className="mt-1 break-words text-base leading-tight text-muted-foreground">{b.author}</p>
+          {b.progress !== null && <div className="mt-2.5 max-w-40"><Progress value={b.progress * 100} aria-label={`${b.title} progress`} className="h-1.5" /><p className="mt-1.5 text-sm text-muted-foreground">{Math.round(b.progress * 100)}% complete</p></div>}</div>
+      </article>)}</div>
+      : <div className="grid grid-cols-3 gap-x-4 gap-y-7 sm:grid-cols-4 sm:gap-x-7 lg:grid-cols-6">{visible.map(b => <article key={b.id} className="min-w-0">
+        <CoverButton book={b} onOpen={() => setSelectedId(b.id)} />
+        <h3 className="mt-3 line-clamp-3 break-words text-base font-semibold leading-tight">{b.title}</h3><p className="mt-1 line-clamp-2 break-words text-sm leading-tight text-muted-foreground">{b.author}</p>
+        <p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-sm text-muted-foreground"><span role="img" aria-label={genreName(genreOf(b))} title={genreName(genreOf(b))} className="h-2 w-2 rounded-full" style={{ background: genreColor(genreOf(b)).fill }} />{finishLabel(b.finished_reading_at)}{b.rating !== null && <Stars rating={b.rating} size={11} />}</p>
+      </article>)}</div>}
+    <BookDetails books={books} id={selectedId} onClose={() => setSelectedId(null)} />
   </section>;
 }

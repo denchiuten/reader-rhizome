@@ -152,7 +152,7 @@ const Index = () => {
       <section aria-label="Graph controls" className="flex flex-shrink-0 items-center justify-between gap-3 border-b border-border bg-card/50 px-4 py-3 backdrop-blur sm:px-6">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
-            <h1 className="text-base font-semibold tracking-tight text-foreground sm:text-lg">
+            <h1 className="font-display text-xl leading-tight text-foreground sm:text-2xl">
               Dennis’ Readwise Highlight Graph
             </h1>
             <Popover>

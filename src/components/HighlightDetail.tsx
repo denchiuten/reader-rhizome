@@ -149,8 +149,8 @@ export function HighlightDetail({
               {highlight.text}
             </Markdown>
             {highlight.note && (
-              <div className="mt-3 rounded-md border border-accent/30 bg-accent/10 p-3">
-                <p className="mb-1 text-xs font-medium uppercase tracking-wider text-accent">
+              <div className="mt-3 rounded-md border border-star/30 bg-star/10 p-3">
+                <p className="mb-1 text-xs font-medium uppercase tracking-wider text-star">
                   Note
                 </p>
                 <Markdown className="text-sm text-foreground/90">{highlight.note}</Markdown>

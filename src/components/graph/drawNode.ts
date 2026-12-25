@@ -59,7 +59,7 @@ export function drawNode(
 
   if (labelNodeIds.has(node.id)) {
     const fontSize = Math.max(11, 13 / globalScale);
-    ctx.font = `600 ${fontSize}px Inter, system-ui, sans-serif`;
+    ctx.font = `600 ${fontSize}px "Barlow Semi Condensed", system-ui, sans-serif`;
 
     const maxLineWidth = 140;
     const maxLines = 3;
@@ -94,9 +94,9 @@ export function drawNode(
     const boxHeight = lineHeight * lines.length + padY * 2;
     const boxY = node.y! + r + 4;
 
-    ctx.fillStyle = "hsla(0, 0%, 0%, 0.78)";
+    ctx.fillStyle = "rgba(13, 17, 48, 0.78)";
     ctx.fillRect(node.x! - boxWidth / 2, boxY, boxWidth, boxHeight);
-    ctx.fillStyle = "hsla(245, 50%, 91%, 0.95)";
+    ctx.fillStyle = "rgba(246, 239, 226, 0.95)";
     ctx.textAlign = "center";
     ctx.textBaseline = "top";
     lines.forEach((line, i) => {

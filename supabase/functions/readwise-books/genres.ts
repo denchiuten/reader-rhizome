@@ -1,3 +1,5 @@
+import { finishDate } from '../_shared/finish-date.ts';
+
 export function genreFromSubjects(subjects: string[]): string | null {
   const text = subjects.join(' ').toLowerCase();
   const rules: [RegExp, string][] = [
@@ -20,7 +22,7 @@ export function genreFromSubjects(subjects: string[]): string | null {
 }
 
 export async function catalogGenres(books: any[], year: number) {
-  const target = books.filter(b => b.status === 'finished' && b.finished_reading_at?.startsWith(`${year}-`) && b.isbn);
+  const target = books.filter(b => b.status === 'finished' && finishDate(b.finished_reading_at)?.startsWith(`${year}-`) && b.isbn);
   const result: Record<string, { genre: string | null; cover: string | null }> = {};
   const isbns = [...new Set(target.map(b => String(b.isbn)))];
   const batches = Array.from({ length: Math.ceil(isbns.length / 20) }, (_, i) => isbns.slice(i * 20, (i + 1) * 20));

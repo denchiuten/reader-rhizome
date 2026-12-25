@@ -1,7 +1,30 @@
 import type { ReadingBook } from '@/types/reading';
+import { finishDate } from '../../supabase/functions/_shared/finish-date.ts';
+import { genreOf, GENRES, type Genre } from '../../supabase/functions/_shared/book-genres.ts';
+
+export { finishDate, genreOf, GENRES, type Genre };
+
+export const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+const finishYear = (b: ReadingBook) => Number(finishDate(b.finished_reading_at)?.slice(0, 4));
+const finishMonth = (b: ReadingBook) => Number(finishDate(b.finished_reading_at)?.slice(5, 7));
+
+/** Every year with a finished book, plus the selected one, oldest first. */
+export function finishYears(books: ReadingBook[], year: number) {
+  return [...new Set([year, ...books.filter(b => b.status === 'finished' && finishDate(b.finished_reading_at)).map(finishYear)])].sort((a, b) => a - b);
+}
+
+/** A finish date as "Dec 19", or "19 December" in the long style. */
+export function finishLabel(value: string | null, style: 'short' | 'long' = 'short') {
+  const date = finishDate(value);
+  if (!date) return null;
+  const month = MONTHS[Number(date.slice(5, 7)) - 1];
+  const day = Number(date.slice(8, 10));
+  return style === 'long' ? `${day} ${month}` : `${month.slice(0, 3)} ${day}`;
+}
 
 export function finishedInYear(books: ReadingBook[], year: number) {
-  return books.filter(b => b.status === 'finished' && b.finished_reading_at?.startsWith(`${year}-`));
+  return books.filter(b => b.status === 'finished' && finishYear(b) === year);
 }
 
 export function pagesInFinishedBooks(books: ReadingBook[], year: number) {
@@ -17,35 +40,62 @@ export function monthlyPagesRead(books: ReadingBook[], year: number) {
   const current = finishedInYear(books, year);
   const previous = finishedInYear(books, year - 1);
   return Array.from({ length: 12 }, (_, month) => ({
-    name: new Date(Date.UTC(year, month, 1)).toLocaleString('en', { month: 'short', timeZone: 'UTC' }),
-    pages: sumPages(current.filter(b => Number(b.finished_reading_at?.slice(5, 7)) === month + 1)),
-    previous: sumPages(previous.filter(b => Number(b.finished_reading_at?.slice(5, 7)) === month + 1)),
+    name: MONTHS[month].slice(0, 3),
+    pages: sumPages(current.filter(b => finishMonth(b) === month + 1)),
+    previous: sumPages(previous.filter(b => finishMonth(b) === month + 1)),
   }));
 }
 
 export function yearlyPagesRead(books: ReadingBook[], year: number) {
-  const years = [...new Set([year, ...books.flatMap(b => b.status === 'finished' && b.finished_reading_at ? [Number(b.finished_reading_at.slice(0, 4))] : [])])].sort((a, b) => a - b);
-  return years.map(y => ({ name: String(y), pages: pagesInFinishedBooks(books, y) }));
+  return finishYears(books, year).map(y => ({ name: String(y), pages: pagesInFinishedBooks(books, y) }));
 }
 
 export function monthlyCompletions(books: ReadingBook[], year: number) {
   const finished = finishedInYear(books, year);
   return Array.from({ length: 12 }, (_, month) => ({
-    name: new Date(Date.UTC(year, month, 1)).toLocaleString('en', { month: 'short', timeZone: 'UTC' }),
-    books: finished.filter(b => Number(b.finished_reading_at?.slice(5, 7)) === month + 1).length,
-    previous: finishedInYear(books, year - 1).filter(b => Number(b.finished_reading_at?.slice(5, 7)) === month + 1).length,
+    name: MONTHS[month].slice(0, 3),
+    books: finished.filter(b => finishMonth(b) === month + 1).length,
+    previous: finishedInYear(books, year - 1).filter(b => finishMonth(b) === month + 1).length,
   }));
+}
+
+/** Finished books for each month of the year, in the order they were finished. */
+export function finishedByMonth(books: ReadingBook[], year: number) {
+  const finished = finishedInYear(books, year).sort((a, b) => a.finished_reading_at!.localeCompare(b.finished_reading_at!));
+  return MONTHS.map((_, month) => finished.filter(b => finishMonth(b) === month + 1));
+}
+
+export function yearlyCompletions(books: ReadingBook[], year: number) {
+  return finishYears(books, year).map(y => ({ name: String(y), books: finishedInYear(books, y).length }));
+}
+
+/** One shelf per genre in the order they were finished, longest shelf first, with unclassified books last. */
+export function genreShelves(books: ReadingBook[]) {
+  const ordered = [...books].sort((a, b) => (a.finished_reading_at || '').localeCompare(b.finished_reading_at || ''));
+  const shelf = (genre: Genre | null) => {
+    const shelved = ordered.filter(b => genreOf(b) === genre);
+    return { genre, books: shelved, pages: sumPages(shelved) };
+  };
+  return [...GENRES.map(shelf).sort((a, b) => b.pages - a.pages || b.books.length - a.books.length), shelf(null)].filter(s => s.books.length);
 }
 
 export function readingBreakdown(books: ReadingBook[], mode: 'format' | 'length' | 'rating' | 'tags' | 'genre') {
   const counts = new Map<string, number>();
   for (const b of books) {
     const labels = mode === 'tags' ? (b.tags.length ? b.tags : ['Untagged']) : [
-      mode === 'genre' ? b.genre || 'Unclassified' : mode === 'format' ? b.format || 'Unknown' :
+      mode === 'genre' ? genreOf(b) || 'Unclassified' : mode === 'format' ? b.format || 'Unknown' :
       mode === 'length' ? b.pages == null ? 'Unknown' : b.pages < 200 ? 'Under 200 pages' : b.pages <= 400 ? '200–400 pages' : 'Over 400 pages' :
       b.rating == null ? 'Unrated' : b.rating === 5 ? '5 stars' : `${Math.floor(b.rating)}–<${Math.floor(b.rating) + 1} stars`,
     ];
     for (const label of labels) counts.set(label, (counts.get(label) || 0) + 1);
   }
   return [...counts].map(([name, books]) => ({ name, books })).sort((a, b) => b.books - a.books);
+}
+const WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten'];
+
+/** "Two to go to 100" while the year is open, the plain result once it is over. */
+export function goalText(finished: number, goal: number, yearOver: boolean) {
+  const left = goal - finished;
+  if (left <= 0) return `Goal of ${goal} reached`;
+  return yearOver ? `${finished} of ${goal} planned` : `${WORDS[left] ?? left} to go to ${goal}`;
 }

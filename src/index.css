@@ -2,36 +2,36 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Rose Pine inspired dark theme for Highlight Graph */
+/* Night-shelf theme: night-blue ground, ivory type. Dark only. */
 @layer base {
   :root {
-    --background: 0 0% 0%;
-    --foreground: 245 50% 91%;
+    --background: 233.1 57.4% 12.0%;
+    --foreground: 39.0 52.6% 92.5%;
 
-    --card: 248 25% 18%;
-    --card-foreground: 245 50% 91%;
+    --card: 234.3 46.7% 17.6%;
+    --card-foreground: 39.0 52.6% 92.5%;
 
-    --popover: 248 25% 18%;
-    --popover-foreground: 245 50% 91%;
+    --popover: 234.3 46.7% 17.6%;
+    --popover-foreground: 39.0 52.6% 92.5%;
 
-    --primary: 267 57% 78%;
-    --primary-foreground: 249 22% 12%;
+    --primary: 39.0 52.6% 92.5%;
+    --primary-foreground: 233.1 57.4% 12.0%;
 
-    --secondary: 248 24% 23%;
-    --secondary-foreground: 245 50% 91%;
+    --secondary: 234.4 43.5% 24.3%;
+    --secondary-foreground: 39.0 52.6% 92.5%;
 
-    --muted: 248 24% 20%;
-    --muted-foreground: 248 15% 61%;
+    --muted: 234.3 46.7% 17.6%;
+    --muted-foreground: 246.4 23.7% 76.9%;
 
-    --accent: 343 76% 68%;
-    --accent-foreground: 249 22% 12%;
+    --accent: 234.0 36.6% 32.2%;
+    --accent-foreground: 39.0 52.6% 92.5%;
 
     --destructive: 343 76% 68%;
     --destructive-foreground: 245 50% 91%;
 
-    --border: 248 24% 25%;
-    --input: 248 24% 25%;
-    --ring: 267 57% 78%;
+    --border: 234.0 36.6% 32.2%;
+    --input: 234.0 36.6% 32.2%;
+    --ring: 39.0 52.6% 92.5%;
 
     --radius: 0.5rem;
 
@@ -42,9 +42,11 @@
     --rp-pine: 197 49% 38%;
     --rp-foam: 189 43% 73%;
     --rp-iris: 267 57% 78%;
-    --reading-current: 172 100% 48%;
-    --reading-previous: 333 93% 56%;
-    --reading-breakdown: 43 100% 51%;
+    /* Reading page: paper calendar and gold stars */
+    --star: 44.0 100.0% 67.6%;
+    --paper: 42.4 68.0% 95.1%;
+    --paper-muted: 39.1 12.0% 37.5%;
+    --calendar: 6.2 68.9% 46.7%;
 
     --sidebar-background: 248 25% 15%;
     --sidebar-foreground: 245 50% 91%;
@@ -57,25 +59,25 @@
   }
 
   .dark {
-    --background: 0 0% 0%;
-    --foreground: 245 50% 91%;
-    --card: 248 25% 18%;
-    --card-foreground: 245 50% 91%;
-    --popover: 248 25% 18%;
-    --popover-foreground: 245 50% 91%;
-    --primary: 267 57% 78%;
-    --primary-foreground: 249 22% 12%;
-    --secondary: 248 24% 23%;
-    --secondary-foreground: 245 50% 91%;
-    --muted: 248 24% 20%;
-    --muted-foreground: 248 15% 61%;
-    --accent: 343 76% 68%;
-    --accent-foreground: 249 22% 12%;
+    --background: 233.1 57.4% 12.0%;
+    --foreground: 39.0 52.6% 92.5%;
+    --card: 234.3 46.7% 17.6%;
+    --card-foreground: 39.0 52.6% 92.5%;
+    --popover: 234.3 46.7% 17.6%;
+    --popover-foreground: 39.0 52.6% 92.5%;
+    --primary: 39.0 52.6% 92.5%;
+    --primary-foreground: 233.1 57.4% 12.0%;
+    --secondary: 234.4 43.5% 24.3%;
+    --secondary-foreground: 39.0 52.6% 92.5%;
+    --muted: 234.3 46.7% 17.6%;
+    --muted-foreground: 246.4 23.7% 76.9%;
+    --accent: 234.0 36.6% 32.2%;
+    --accent-foreground: 39.0 52.6% 92.5%;
     --destructive: 343 76% 68%;
     --destructive-foreground: 245 50% 91%;
-    --border: 248 24% 25%;
-    --input: 248 24% 25%;
-    --ring: 267 57% 78%;
+    --border: 234.0 36.6% 32.2%;
+    --input: 234.0 36.6% 32.2%;
+    --ring: 39.0 52.6% 92.5%;
   }
 }
 
@@ -85,28 +87,47 @@
   }
 
   body {
-    @apply bg-background text-foreground;
-    font-feature-settings: "ss01", "cv11";
+    @apply bg-background font-sans font-medium text-foreground;
   }
 }
 
-.reading-key { display: inline-block; width: 8px; height: 8px; border-radius: 2px; }
-.reading-key-current { background: hsl(var(--reading-current)); }
-.reading-key-previous { background: hsl(var(--reading-previous)); }
-.reading-activity { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 12px); grid-auto-columns: minmax(10px, 1fr); gap: 3px; }
-.reading-day { display: block; width: 100%; height: 12px; border-radius: 2px; }
-.reading-level-0 { background: hsl(var(--muted)); }
-.reading-level-1 { background: hsl(var(--rp-pine)); }
-.reading-level-2 { background: hsl(var(--rp-foam) / .5); }
-.reading-level-3 { background: hsl(var(--rp-foam) / .75); }
-.reading-level-4 { background: hsl(var(--rp-foam)); }
-.reading-cover { box-shadow: 0 4px 16px hsl(var(--background) / .4); }
-.reading-day:is(i) { width: 12px; }
+.reading-cover { filter: drop-shadow(0 8px 10px rgb(4 6 20 / .5)); }
+.reading-page-edge {
+  flex: none;
+  margin-block: 1.2%;
+  border-radius: 0 2px 2px 0;
+  background: repeating-linear-gradient(90deg, #f4ead3 0 1.5px, #cdbf9f 1.5px 2.5px);
+}
+
+/* The transparent right border is the gap, so a row of spines still adds up to its share of the shelf. */
+.reading-spine {
+  flex: none;
+  border-top: 3px solid transparent;
+  border-right: 1.5px solid transparent;
+  border-radius: 1.5px 1.5px 0 0;
+  background-clip: padding-box;
+  transition: opacity .2s;
+}
+.reading-spine-five { box-shadow: inset 0 3px 0 hsl(var(--star)); }
+
+/* A larger close button that stays readable over the sky. */
+.reading-details > button:last-child {
+  display: flex;
+  right: .75rem;
+  top: .75rem;
+  height: 2.75rem;
+  width: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: hsl(var(--background) / .5);
+  opacity: 1;
+}
 
 @layer components {
-  .reading-theme {
-    --primary: var(--reading-current);
-    --accent: var(--reading-previous);
-    --ring: var(--reading-current);
-  }
+  .reading-heading { @apply font-display text-[1.65rem] leading-tight lg:text-3xl; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
