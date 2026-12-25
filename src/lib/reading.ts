@@ -27,6 +27,18 @@ export function finishedInYear(books: ReadingBook[], year: number) {
   return books.filter(b => b.status === 'finished' && finishYear(b) === year);
 }
 
+/** The books finished in a year, first to last. Books finished on the same day keep a fixed order. */
+export function inFinishOrder(books: ReadingBook[], year: number) {
+  return finishedInYear(books, year).sort((a, b) =>
+    finishDate(a.finished_reading_at)!.localeCompare(finishDate(b.finished_reading_at)!) || a.id - b.id);
+}
+
+/** Pages read by the end of each book, in the order given. */
+export function runningPages(books: ReadingBook[]) {
+  let total = 0;
+  return books.map(book => total += sumPages([book]));
+}
+
 export function pagesInFinishedBooks(books: ReadingBook[], year: number) {
   return sumPages(finishedInYear(books, year));
 }
