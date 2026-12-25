@@ -13,6 +13,8 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@fontsource/barlow-semi-condensed": "^5.3.1",
+    "@fontsource/gloock": "^5.3.1",
     "@hookform/resolvers": "^3.10.0",
     "@lovable.dev/ai-gateway": "^0.3.8",
     "@radix-ui/react-accordion": "^1.2.11",

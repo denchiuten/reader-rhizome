@@ -13,7 +13,19 @@ export default {
       },
     },
     extend: {
+      fontFamily: {
+        sans: ["Barlow Semi Condensed", "Arial Narrow", "system-ui", "sans-serif"],
+        display: ["Gloock", "Georgia", "serif"],
+      },
+      // The body face is condensed, so the small sizes run a little larger than Tailwind's.
+      fontSize: {
+        xs: ["0.8125rem", "1.125rem"],
+        sm: ["0.9375rem", "1.3rem"],
+      },
       colors: {
+        star: "hsl(var(--star))",
+        paper: { DEFAULT: "hsl(var(--paper))", muted: "hsl(var(--paper-muted))" },
+        calendar: "hsl(var(--calendar))",
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",

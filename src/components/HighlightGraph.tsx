@@ -68,7 +68,7 @@ export function HighlightGraph({
         graphData={data}
         width={width}
         height={height}
-        backgroundColor="hsl(0, 0%, 0%)"
+        backgroundColor="#0d1130"
         nodeRelSize={4}
         cooldownTicks={120}
         enableNodeDrag={!simplified}
