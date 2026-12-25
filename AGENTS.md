@@ -12,6 +12,7 @@
 - Serve the reading dashboard through server-only reading snapshots with a managed daily authenticated callback; exclude private/deleted books and preserve provider fields rather than inventing genre or progress data.
 - Allow manual reading refreshes to await snapshot replacement, with a shared five-minute freshness floor to limit Readwise requests; keep normal loads cached and refetch active other years after refreshing.
 - Resolve selected reading-book details from the current shelf by ID rather than storing a book copy, so refreshed shelves cannot retain removed or outdated details.
+- Draw the year's spiral with the plain 2D canvas helpers in `src/lib/spiral.ts`, not a 3D library, and in the climb load covers only for the books near the one in view, so it stays light on phones.
 - Keep reading calculations in a pure module and match Books API records to highlight sources by normalized titles, never by IDs from different APIs.
 - Read finish dates as Singapore calendar days through `finishDate`, in the app and the edge function alike; Readwise often stores Singapore midnight, which is the previous day in UTC.
 - Give each finished book one of the eight genres in `supabase/functions/_shared/book-genres.ts`. The hand-sorted list there always wins; the daily sync may ask AI to sort the rest from that closed list only, saves each answer in the `ai-genres` reading snapshot, and leaves "unsure" books unclassified. Never ask from a visitor's request, and never invent progress.
