@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { expect, it, vi } from 'vitest';
+import { BookCover } from '@/components/reading/BookCover';
 import { ClimbYear } from '@/components/reading/ClimbYear';
 import { YearSpiral } from '@/components/reading/YearSpiral';
 import { inFinishOrder, runningPages } from '@/lib/reading';
@@ -63,4 +64,13 @@ it('keeps the whole stack in view as it grows, and only ever draws back', () => 
       before = scale;
     }
   }
+});
+
+it('shows the title on the featured book when it has no cover, or its cover does not load', () => {
+  const { container, rerender } = render(<BookCover book={books[2]} steady />);
+  expect(container).toHaveTextContent('First Book');
+  rerender(<BookCover book={{ ...books[2], cover: 'https://covers.test/1.jpg' }} steady />);
+  expect(container).not.toHaveTextContent('First Book');
+  fireEvent.error(screen.getByRole('img'));
+  expect(container).toHaveTextContent('First Book');
 });
