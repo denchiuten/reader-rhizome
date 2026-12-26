@@ -5,7 +5,8 @@ import { Sky } from '@/components/Sky';
 import { BookCover } from '@/components/reading/BookCover';
 import { BookDetails } from '@/components/reading/BookDetails';
 import { Stars } from '@/components/reading/Stars';
-import { finishDate, finishLabel, MONTHS, runningPages } from '@/lib/reading';
+import { genreColor } from '@/lib/genre-colors';
+import { finishDate, finishLabel, genreOf, MONTHS, runningPages } from '@/lib/reading';
 import { climbView } from '@/lib/climb';
 import { drawSpiral, fitCanvas, prefersReducedMotion, SMALL_COVER, stackBooks, STEP, type Slab } from '@/lib/spiral';
 import type { ReadingBook } from '@/types/reading';
@@ -18,28 +19,44 @@ const COVERS_AHEAD = 6;
 /** A device that needs longer than this per frame gets a coarser picture while it moves. */
 const SLOW_FRAME_MS = 24, SLOW_FRAMES = 5;
 
-/** Keeps small copies of the cover, so drawing it many times a second stays cheap. */
+/** A small picture to use as a cover, so drawing it many times a second stays cheap. */
+function picture(width: number, draw: (ctx: CanvasRenderingContext2D, width: number, height: number) => void) {
+  const canvas = document.createElement('canvas');
+  canvas.width = width; canvas.height = width * 1.5;
+  const ctx = canvas.getContext('2d');
+  if (ctx) draw(ctx, canvas.width, canvas.height);
+  return canvas;
+}
+
+/** The front of a book with no cover: its title on its genre's color. */
+const titleCover = (book: ReadingBook) => picture(160, (ctx, width, height) => {
+  const { fill, text } = genreColor(genreOf(book));
+  ctx.fillStyle = fill; ctx.fillRect(0, 0, width, height);
+  ctx.fillStyle = text; ctx.font = '26px Gloock, Georgia, serif';
+  const lines: string[] = [];
+  for (const word of book.title.split(/\s+/)) {
+    const longer = lines.length ? `${lines[lines.length - 1]} ${word}` : word;
+    if (lines.length && ctx.measureText(longer).width <= width - 24) lines[lines.length - 1] = longer; else lines.push(word);
+  }
+  lines.slice(0, 7).forEach((line, i) => ctx.fillText(line, 12, 38 + i * 30, width - 24));
+});
+
 function loadCover(slab: Slab, book: ReadingBook, onReady: () => void) {
   if (slab.image !== undefined) return;
   slab.image = null;
+  const show = (large: HTMLCanvasElement) => {
+    slab.image = large;
+    slab.small = picture(SMALL_COVER, (ctx, width, height) => ctx.drawImage(large, 0, 0, width, height));
+    onReady();
+  };
   const sources = [book.cover, book.fallbackCover].filter((src): src is string => !!src);
   const next = () => {
     const src = sources.shift();
-    if (!src) return;
+    if (!src) { show(titleCover(book)); return; }
     const image = new Image();
     image.decoding = 'async';
     image.onerror = next;
-    image.onload = () => {
-      const copy = (from: CanvasImageSource, width: number) => {
-        const to = document.createElement('canvas');
-        to.width = width; to.height = width * 1.5;
-        to.getContext('2d')?.drawImage(from, 0, 0, to.width, to.height);
-        return to;
-      };
-      const large = copy(image, 160);
-      slab.image = large; slab.small = copy(large, SMALL_COVER);
-      onReady();
-    };
+    image.onload = () => show(picture(160, (ctx, width, height) => ctx.drawImage(image, 0, 0, width, height)));
     image.src = src;
   };
   next();
