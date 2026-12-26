@@ -6,20 +6,19 @@ import { BookCover } from '@/components/reading/BookCover';
 import { BookDetails } from '@/components/reading/BookDetails';
 import { Stars } from '@/components/reading/Stars';
 import { finishDate, finishLabel, MONTHS, runningPages } from '@/lib/reading';
-import { drawSpiral, fitCanvas, prefersReducedMotion, SPAN, stackBooks, stackHeight, STEP, type Slab } from '@/lib/spiral';
+import { climbView } from '@/lib/climb';
+import { drawSpiral, fitCanvas, prefersReducedMotion, SMALL_COVER, stackBooks, STEP, type Slab } from '@/lib/spiral';
 import type { ReadingBook } from '@/types/reading';
 
-/** How far to scroll for each book, and for the pull back to the whole year at the end. */
+/** How far to scroll for each book, and for the turn to the year's totals at the end. */
 const PER_BOOK = 90, PULL_BACK = 700;
 const PER_PAGE = 0.0014;
-/** Covers are fetched only for the books in view, plus a few ahead. */
-const COVERS_BELOW = 20, COVERS_AHEAD = 6;
+/** Every book climbed so far is in view, so covers are fetched for all of those, plus a few ahead. */
+const COVERS_AHEAD = 6;
 /** A device that needs longer than this per frame gets a coarser picture while it moves. */
 const SLOW_FRAME_MS = 24, SLOW_FRAMES = 5;
 
-const mix = (from: number, to: number, share: number) => from + (to - from) * share;
-
-/** Keeps a small copy of the cover, so drawing it many times a second stays cheap. */
+/** Keeps small copies of the cover, so drawing it many times a second stays cheap. */
 function loadCover(slab: Slab, book: ReadingBook, onReady: () => void) {
   if (slab.image !== undefined) return;
   slab.image = null;
@@ -31,10 +30,14 @@ function loadCover(slab: Slab, book: ReadingBook, onReady: () => void) {
     image.decoding = 'async';
     image.onerror = next;
     image.onload = () => {
-      const copy = document.createElement('canvas');
-      copy.width = 160; copy.height = 240;
-      copy.getContext('2d')?.drawImage(image, 0, 0, copy.width, copy.height);
-      slab.image = copy;
+      const copy = (from: CanvasImageSource, width: number) => {
+        const to = document.createElement('canvas');
+        to.width = width; to.height = width * 1.5;
+        to.getContext('2d')?.drawImage(from, 0, 0, to.width, to.height);
+        return to;
+      };
+      const large = copy(image, 160);
+      slab.image = large; slab.small = copy(large, SMALL_COVER);
       onReady();
     };
     image.src = src;
@@ -42,12 +45,13 @@ function loadCover(slab: Slab, book: ReadingBook, onReady: () => void) {
   next();
 }
 
-/** The year from the first book to the last: scrolling climbs the spiral, then pulls back to show all of it. */
+/** The year from the first book to the last: scrolling climbs the spiral, which draws back to stay in view, and ends on the year's totals. */
 export function ClimbYear({ books, year, onClose }: { books: ReadingBook[]; year: number; onClose: () => void }) {
   const slabs = useMemo(() => stackBooks(books, PER_PAGE), [books]);
   const pages = useMemo(() => runningPages(books), [books]);
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
   const canvas = useRef<HTMLCanvasElement>(null), opener = useRef<Element | null>(null);
+  const cover = useRef<HTMLDivElement>(null);
   const [current, setCurrent] = useState(0);
   const [whole, setWhole] = useState(false);
   const [openId, setOpenId] = useState<number | null>(null);
@@ -56,8 +60,8 @@ export function ClimbYear({ books, year, onClose }: { books: ReadingBook[]; year
   useEffect(() => {
     const el = canvas.current, ctx = el?.getContext('2d');
     if (!scroller || !el || !ctx) return;
-    const still = prefersReducedMotion(), tall = stackHeight(slabs);
-    let raf = 0, before = 0, slow = 0, stale = true, sharp = true;
+    const still = prefersReducedMotion();
+    let raf = 0, before = 0, slow = 0, stale = true, sharp = true, measured = '', coverSide = 0;
     let at = Math.min(last, scroller.scrollTop / PER_BOOK), back = 0;
     const refresh = () => { stale = true; };
     const frame = (now: number) => {
@@ -74,17 +78,14 @@ export function ClimbYear({ books, year, onClose }: { books: ReadingBook[]; year
       stale = false; sharp = !moving || slow < SLOW_FRAMES;
       const top = Math.round(at), below = Math.floor(at), share = back * back * (3 - 2 * back);
       setCurrent(top); setWhole(share > 0.5);
-      for (let i = Math.max(0, top - COVERS_BELOW); i <= Math.min(last, top + COVERS_AHEAD); i++) loadCover(slabs[i], books[i], refresh);
+      for (let i = Math.min(last, top + COVERS_AHEAD); i >= 0; i--) loadCover(slabs[i], books[i], refresh);
       const { ratio, width, height } = fitCanvas(el, sharp ? 2 : 1);
-      const wide = width >= 1024, near = wide ? height / 11 : Math.min(width / 10.4, height / 11);
-      drawSpiral(ctx, slabs.slice(0, top + 1), {
-        yaw: Math.PI / 2 - at * STEP + 0.42,
-        elevation: mix(0.5, 0.3, share),
-        scale: mix(near, Math.min(width / SPAN, height * 0.66 / (tall * Math.cos(0.3) + 11.2 * Math.sin(0.3))), share),
-        x: width * (wide ? 0.62 : 0.5),
-        y: height * mix(wide ? 0.52 : 0.5, 0.42, share),
-        atHeight: mix(slabs[below].y + slabs[below].thick * (at - below), tall / 2, share),
-      }, ratio);
+      if (measured !== `${width}x${height}` && cover.current) {
+        measured = `${width}x${height}`;
+        coverSide = cover.current.getBoundingClientRect().right - el.getBoundingClientRect().left;
+      }
+      const next = slabs[Math.min(last, below + 1)], tall = slabs[below].y + slabs[below].thick + (at - below) * next.thick;
+      drawSpiral(ctx, slabs.slice(0, top + 1), { yaw: Math.PI / 2 - at * STEP + 0.42, ...climbView(width, height, tall, coverSide, share) }, ratio);
     };
     raf = requestAnimationFrame(frame);
     window.addEventListener('resize', refresh);
@@ -117,7 +118,8 @@ export function ClimbYear({ books, year, onClose }: { books: ReadingBook[]; year
             </div>
             <DialogPrimitive.Close aria-label="Close" className="z-10 flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-background/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><X className="h-5 w-5" /></DialogPrimitive.Close>
           </div>
-          <div aria-hidden="true" className={`${hidden} absolute left-1/2 top-[10%] w-[min(9rem,24dvh)] -translate-x-[8%] transition-opacity sm:w-[min(11rem,24dvh)] lg:left-[34%] lg:top-[14%] lg:w-[min(14rem,28dvh)] lg:translate-x-0`}><BookCover key={book.id} book={book} /></div>
+          {/* A fixed place, clear of a three-digit number, whatever the current one is. On a short screen it sits beside the number. */}
+          <div aria-hidden="true" className={`${hidden} pointer-events-none absolute inset-x-0 top-0 mx-auto max-w-6xl transition-opacity`}><div ref={cover} className="absolute left-5 top-[10.75rem] w-28 sm:left-8 lg:left-[17.5rem] lg:top-10 lg:w-48 [@media(max-height:500px)]:left-[11.5rem] [@media(max-height:500px)]:top-5 [@media(max-height:500px)]:w-24"><BookCover key={book.id} book={book} steady /></div></div>
           <div className="absolute inset-x-0 bottom-0 mx-auto flex max-w-6xl items-end justify-between gap-4 p-5 pb-8 sm:px-8">
             <div aria-live="polite" className="min-w-0">{whole ? <>
               <h2 className="font-display text-5xl leading-tight lg:text-7xl">{books.length} {books.length === 1 ? 'book' : 'books'}</h2>
