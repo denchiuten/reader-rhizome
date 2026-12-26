@@ -9,6 +9,8 @@ import type { ReadingBook } from '@/types/reading';
 export const STEP = 0.36;
 const RADIUS = 4.3, COVER_WIDTH = 1.5, COVER_HEIGHT = 2.25;
 const UNKNOWN_PAGES = 220, GOAL_PAGES = 300, THINNEST = 0.1;
+/** The width in pixels of a slab's `small` picture. */
+export const SMALL_COVER = 56;
 /** The space a full turn takes up across, in the same units as `scale`. */
 export const SPAN = 11.6;
 
@@ -17,6 +19,8 @@ export interface Slab {
   /** A book still to be read, drawn as a dashed outline. */
   toGo?: boolean;
   image?: CanvasImageSource | null;
+  /** A smaller copy of `image`, for when the book is drawn small. */
+  small?: CanvasImageSource;
 }
 
 export interface SpiralView { yaw: number; elevation: number; scale: number; x: number; y: number; atHeight: number }
@@ -42,7 +46,14 @@ export function stackHeight(slabs: Slab[]) {
   return top ? top.y + top.thick : 0;
 }
 
-const shade = (hex: string, k: number) => `rgb(${[1, 3, 5].map(i => Math.round(Math.min(255, parseInt(hex.slice(i, i + 2), 16) * k))).join(',')})`;
+const shades = new Map<string, string>();
+/** A color, lighter or darker. Kept once worked out, as every book needs a few on every frame. */
+function shade(hex: string, k: number) {
+  const key = hex + k.toFixed(2);
+  let color = shades.get(key);
+  if (!color) shades.set(key, color = `rgb(${[1, 3, 5].map(i => Math.round(Math.min(255, parseInt(hex.slice(i, i + 2), 16) * k))).join(',')})`);
+  return color;
+}
 
 /** Draws the slabs from the bottom up, so each book covers the ones beneath it. */
 export function drawSpiral(ctx: CanvasRenderingContext2D, slabs: Slab[], view: SpiralView, ratio: number) {
@@ -87,7 +98,7 @@ export function drawSpiral(ctx: CanvasRenderingContext2D, slabs: Slab[], view: S
     if (outX * cosY + outZ * sinY > 0) side(x0 + bx, y0 + by, ax, ay, light(outX, outZ), true);
     else side(x0, y0, ax, ay, light(-outX, -outZ), true);
     ctx.setTransform(ax, ay, bx, by, x0, y0 + up);
-    if (slab.image) ctx.drawImage(slab.image, 0, 0, 1, 1);
+    if (slab.image) ctx.drawImage(slab.small && COVER_WIDTH * k < SMALL_COVER ? slab.small : slab.image, 0, 0, 1, 1);
     else {
       ctx.fillStyle = slab.color; ctx.fillRect(0, 0, 1, 1);
       ctx.fillStyle = 'rgba(255,255,255,.28)'; ctx.fillRect(0.16, 0.16, 0.68, 0.07); ctx.fillRect(0.16, 0.28, 0.42, 0.05);
