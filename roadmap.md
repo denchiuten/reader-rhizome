@@ -1,4 +1,5 @@
 # Reading dashboard
+- [x] Refresh the homepage sharing image from Books and describe both reading history and highlight discovery.
 - [x] Sweep shelf consistency across reading routes, year changes, details, charts, and background updates.
 - [x] Refresh the Readwise shelf and verify removed books disappear; allow a bounded manual refresh.
 - [x] Rename the page total to Pages read and add verified monthly/yearly page charts.
