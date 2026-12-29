@@ -147,9 +147,9 @@ const Index = () => {
   );
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-background">
+    <div className="flex min-h-[100svh] w-full flex-col bg-background md:h-screen md:overflow-hidden">
       <AppHeader />
-      <section aria-label="Graph controls" className="flex flex-shrink-0 items-center justify-between gap-3 border-b border-border bg-card/50 px-4 py-3 backdrop-blur sm:px-6">
+      <section id="graph-controls" aria-label="Graph controls" className="flex flex-shrink-0 items-center justify-between gap-3 border-b border-border bg-card/50 px-4 py-3 backdrop-blur sm:px-6">
         <div className="min-w-0">
           <div className="flex items-center gap-1.5">
             <h1 className="font-display text-xl leading-tight text-foreground sm:text-2xl">
@@ -249,7 +249,7 @@ const Index = () => {
         </Button>
       </section>
 
-      <main className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
+      <main className="flex h-[100svh] min-h-0 min-w-0 shrink-0 overflow-hidden md:h-auto md:flex-1">
         <div ref={containerRef} className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
           {loading ? (
             <div className="flex h-full flex-col items-center justify-center gap-3 text-muted-foreground">
@@ -314,6 +314,15 @@ const Index = () => {
               />
             </>
           ) : null}
+
+          <Button
+            variant="outline"
+            size="sm"
+            className="absolute left-3 top-3 z-10 bg-background/90 md:hidden"
+            onClick={() => document.getElementById("graph-controls")?.scrollIntoView({ block: "start" })}
+          >
+            Back to controls
+          </Button>
 
           {fetchedAt && !loading && (
             <div className="pointer-events-none absolute bottom-3 left-3 text-[10px] uppercase tracking-wider text-muted-foreground/70">
